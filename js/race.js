@@ -8,12 +8,13 @@ const CK = 1.3;                    // a pista cresceu: curvatura normalizada par
 const DRIFT = .6;                  // força centrífuga
 // o cavalo acompanha sozinho as curvas suaves; as fechadas exigem rédea
 export const forca = (v, k) => { const f = DRIFT * v * v * k; return Math.max(f * .3, f - 16); };
+export const SALTO = .5; // segundos da arrancada
 export const GRAVE = 45, MODERADO = 20;
 export const PENAL_FALSA = 1.1;
 
 export class Race {
-  constructor({ pista, voltas, corredores, rng, jogador = -1 }) {
-    this.track = getTrack(pista); this.voltas = voltas; this.rng = rng; this.jogador = jogador;
+  constructor({ pista, voltas, corredores, rng, jogador = -1, vence = -1 }) {
+    this.track = getTrack(pista); this.voltas = voltas; this.rng = rng; this.jogador = jogador; this.vence = vence; // vence: a história já decidiu quem chega na frente
     this.t = 0; this.fase = 'canape'; this.ev = []; this.chegada = []; this.fimT = null;
     this.tSolta = 1.8 + rng() * 2.2; this.falsa = false; this.solo = corredores.length === 1;
     this.dist = voltas * this.track.len;
@@ -40,7 +41,7 @@ export class Race {
     const p = this.r[this.jogador];
     if (this.fase === 'canape') {
       if (p && inp?.gal && !this.falsa && this.t > .5) { this.falsa = true; p.atraso = PENAL_FALSA; this.emit('falsa', p); }
-      for (const r of this.r) if (r.rinc && this.t > this.tSolta - .8) r.s += 45 * dt;
+      for (const r of this.r) if (r.rinc && this.t > this.tSolta - .8) { r.s += 45 * dt; r.canter = true; r.fase += 1.8 * dt; }
       if (this.t >= this.tSolta) { this.fase = 'corrida'; this.t0 = this.t; for (const r of this.r) { r.inv = 1.3; if (r !== p) r.atraso = r.ai.reac; } this.emit('solta'); }
       return;
     }
@@ -59,12 +60,21 @@ export class Race {
     }
   }
 
+  // fase = passadas do galope; salto = tempo desde a arrancada. A cadência varia pouco com a velocidade, como num cavalo de verdade.
+  passada(r, dt) {
+    if (r.v < 1) { r.salto = undefined; return; }
+    if (r.salto === undefined) r.salto = r.canter ? SALTO : 0;
+    if (r.salto < SALTO) { r.salto += dt; if (r.salto >= SALTO) r.fase = Math.ceil(r.fase) + .95; } else r.fase += (1.65 + .75 * Math.min(1.25, r.v / 110)) * dt;
+  }
+  // a corrida da história: o escolhido fica no meio do grupo e dispara na segunda metade
+  roteiro(r) { const f = this.r[this.vence]; if (!f) return 1; const fim = f.s / this.dist; if (r === f) { let g = -1e9; for (const o of this.r) if (o !== f && o.st !== 'out') g = Math.max(g, o.s - f.s); return fim < .5 ? (g > 40 ? 1.08 : g < -10 ? .93 : 1) : g > -30 ? 1.2 : 1; } return fim > .5 && r.s > f.s - 12 ? 1 - .38 * Math.min(1, (fim - .5) * 2.6) : 1; }
   mover(r, dt) {
+    if (r.i === this.vence) r.inv = Math.max(r.inv, .2);
     if (r.inv > 0) r.inv -= dt;
     if (r.whipT > 0) r.whipT -= dt;
     if (r.st === 'down') {
       r.v = Math.max(0, r.v - 160 * dt); r.s += r.v * dt; r.downT -= dt;
-      if (r.downT <= 0) { r.st = 'run'; r.inv = 1.8; r.v = 25; this.emit('levanta', r); }
+      if (r.downT <= 0) { r.st = 'run'; r.inv = 1.8; r.v = 25; r.salto = 0; this.emit('levanta', r); }
       return;
     }
     if (r.atraso > 0) { r.atraso -= dt; return; }
@@ -72,8 +82,8 @@ export class Race {
     if (r.inp.whip && r.whipT <= .05 && !r.scosso && !fim) this.chicote(r);
     if (r.st !== 'run') return;
     const gal = r.inp.gal && !fim;
-    const top = r.top * (r === this.r[this.jogador] ? 1 : r.ai.dia * this.elastico(r)) * (1 + r.boost) * (1 + .055 * (r.animo || 0)) * (r.sta <= 0 ? .78 : 1) * (1 - r.lesao) * (r.scosso ? .985 : 1) * (fim ? .5 : 1);
-    if (gal || fim) { r.v += (r.v < top ? r.acc * (1.15 - r.v / (top * 1.05)) * (1 + r.boost * 6) : -40) * dt; r.sta -= 3.1 / (.62 + r.fol / 90) * dt; }
+    const top = r.top * (r === this.r[this.jogador] ? 1 : r.ai.dia * this.elastico(r)) * (1 + r.boost) * this.roteiro(r) * (1 + .055 * (r.animo || 0)) * (r.sta <= 0 ? .78 : 1) * (1 - r.lesao) * (r.scosso ? .985 : 1) * (fim ? .5 : 1);
+    if (gal || fim) { r.v += (r.v < top ? r.acc * (1.15 - r.v / (top * 1.05)) * (1 + r.boost * 6) * (r.v < 60 ? 1.4 : 1) : -40) * dt; r.sta -= 3.1 / (.62 + r.fol / 90) * dt; }
     else { r.v -= 34 * dt; r.sta += (8 + r.fol * .05) * dt; }
     r.v = Math.max(gal ? 0 : 38, r.v); if (!gal && r.v < 39 && this.t - this.t0 < 1) r.v = 0;
     r.sta = clamp(r.sta, 0, 100);
@@ -84,12 +94,13 @@ export class Race {
     r.vd += (alvo - r.vd) * Math.min(1, 9 * dt);
     r.d += (r.vd - forca(r.v, k)) * dt;
     r.s += r.v / (1 - r.d * kr) * dt;
-    r.fase += r.v * dt * .055;
+    this.passada(r, dt);
     if (r.d > LIM) { r.d = LIM; r.vd = Math.min(0, r.vd); r.v *= 1 - .5 * dt; }
     if (r.d < -LIM) {
       r.d = -LIM;
       if (r.v > 84 && k > .0045 && r.inv <= 0) this.cair(r, 'muro'); else { r.v *= 1 - 1.1 * dt; r.vd = Math.max(0, r.vd); }
     }
+    const f = this.r[this.vence]; if (f && f !== r && f.tf === null && r.s > this.dist - 3) { r.s = this.dist - 3; this.preso = (this.preso || 0) + 1; }
     if (r.tf === null && r.s >= this.dist) { r.tf = this.t; this.chegada.push(r.i); this.emit('chega', r, this.chegada.length); }
   }
 
@@ -108,7 +119,7 @@ export class Race {
     }
   }
   cair(r, motivo) {
-    if (r.st !== 'run' || r.tf !== null) return;
+    if (r.st !== 'run' || r.tf !== null || r.i === this.vence) return;
     const dano = (6 + r.v * .1) * (.7 + this.rng() * .6) * (1 + r.risk / 100) * (1 - r.queda) * (1.2 - r.res / 220);
     r.hurt += dano; r.quedas++; r.boost = 0; r.st = 'down'; r.vd = 0; r.caiuT = 0;
     r.downT = 1.9 * (1 - r.remonta * .6);
@@ -179,7 +190,7 @@ export class Race {
   }
 
   ordem() {
-    return this.r.slice().sort((a, b) => (a.tf ?? 1e9) - (b.tf ?? 1e9) || (a.st === 'out') - (b.st === 'out') || b.s - a.s);
+    return this.r.slice().sort((a, b) => (a.tf ?? 1e9) - (b.tf ?? 1e9) || (a.tf !== null && b.tf !== null ? this.chegada.indexOf(a.i) - this.chegada.indexOf(b.i) : 0) || (a.st === 'out') - (b.st === 'out') || b.s - a.s);
   }
   posicao(i) { return this.ordem().findIndex(r => r.i === i) + 1; }
 }

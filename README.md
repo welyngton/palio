@@ -6,7 +6,7 @@ Jogo de corrida no Palio de Siena, ambientado em 1687, com cara de Super Nintend
 
 ## O jogo
 
-Só há um modo: a história. Você nasce em uma das 17 contradas, herda vinte scudi e uma cocheira vazia. Mastro Elia ensina a montar, os boatos da praça ajudam nas primeiras apostas, e com o prêmio você compra o primeiro cavalo. Depois vêm treino, acessórios, cavalos melhores e o Palio de 2 de julho.
+Só há um modo: a história. Você é o filho do ferreiro que faz as ferraduras do Palio e sonha em correr. No seu aniversário, Nona Pina lhe dá dez scudi. Você aposta, ganha setenta e compra o primeiro cavalo. Depois vêm treino, acessórios, cavalos melhores e o Palio de 2 de julho. Entre uma corrida e outra dá para apostar uma vez.
 
 - Cavalos que se encostam se desequilibram e, se não separarem, caem e se machucam.
 - O chicote dá velocidade e aumenta o risco de ferimento.

@@ -48,11 +48,17 @@ const mix = new T.AnimationMixer(root); const clip = n => g.animations.find(a =>
 const quad = new T.Quaternion(), bp = new T.Vector3(), t1 = osso('Torso2'), t2 = osso('Torso');
 let baseY = null;
 function pose(nome, f, o = {}) {
-  mix.stopAllAction(); const c = clip(nome); mix.clipAction(c).play(); mix.setTime(Math.min(c.duration * .9999, c.duration * f)); root.updateMatrixWorld(true);
+  mix.stopAllAction(); const c = clip(nome); mix.clipAction(c).play(); mix.setTime(Math.min(c.duration * .9999, c.duration * f));
+  if (o.mescla !== undefined) { const b = mix.clipAction(clip('Idle')); b.play(); b.time = 0; b.setEffectiveWeight(1 - o.mescla); mix.clipAction(c).setEffectiveWeight(o.mescla); mix.update(0); }
+  // balanço do galope, exagerado para se ler também de costas: garupa e peito alternam, o corpo sobe na suspensão, a cauda chicoteia
+  const gal = nome === 'Gallop' ? o.mescla ?? 1 : 0, w = q => Math.cos((f - q) * 6.28319), emp = (o.empina || 0) + gal * 5.5 * w(.6);
+  root.rotation.set(0, 0, 0); root.position.y = 0;
+  if (gal) for (const [i, n] of ['Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5'].entries()) { const b = osso(n); if (b) { b.rotateZ(.16 * gal * w(.2 + i * .12)); b.rotateX(.12 * gal * w(.5 + i * .12)); } }
+  root.updateMatrixWorld(true);
   // ponto do lombo pela pele
   const m = meshes[0]; let hi = -1e9; const v = new T.Vector3(), al = new T.Vector3();
   for (const mm of meshes) { const pp = mm.geometry.attributes.position; for (let i = 0; i < pp.count; i += 3) { v.fromBufferAttribute(pp, i); mm.applyBoneTransform(i, v); v.applyMatrix4(mm.matrixWorld); if (Math.abs(v.x) < .06 * H && v.z > -.17 * H && v.z < .06 * H && v.y > hi) hi = v.y; } }
-  F.visible = !!o.fantino; F.position.set(0, hi + 2.2 * u, -.06 * H); F.rotation.set(o.incl ?? .42, 0, 0);
+  F.visible = !!o.fantino; F.position.set(0, hi + 2.2 * u, -.06 * H); root.rotation.set(-emp * Math.PI / 180, 0, gal * .035 * w(.15)); root.position.y = gal * .032 * H * w(.4) + (o.sobe || 0) * H; root.updateMatrixWorld(true); F.position.applyMatrix4(new T.Matrix4().compose(root.position, root.quaternion, new T.Vector3(1, 1, 1))); F.position.y += gal * 1.8 * u * w(.15); F.rotation.set((o.incl ?? .42) - emp * .011 + gal * .09 * w(.05), 0, 0); for (const b of [bE, bN]) b.position.set(0, gal * 1.2 * u * w(.3), gal * 2.6 * u * w(.05));
   bN.visible = !o.braco; bU.visible = o.braco === 1; bD.visible = o.braco === 2;
   const h0 = new T.Vector3(), h1 = new T.Vector3(); (osso('Ear1.L') || cab).getWorldPosition(h0); (osso('Ear1.R') || cab).getWorldPosition(h1); h0.add(h1).multiplyScalar(.5);
   P.forEach((s, i) => { s.visible = !o.semPenacho; s.position.set(0, h0.y + (1 + i * 2.7) * u, h0.z - (i * i * .42 - 1) * u); });

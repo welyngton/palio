@@ -10,7 +10,7 @@ export const semente = n => { R = mulberry(n); };
 export const rng = () => R();
 
 export function novoJogo(idContrada) {
-  const e = { v: 2, contrada: idContrada, dinheiro: 20, fama: 0, cavalos: [], ativo: null, bau: [], mercado: [], semana: 0, prox: 1, venceu: {}, correu: {}, pasto: [], teve: false, viu: {}, pareos: 0, tot: { corridas: 0, vitorias: 0, apostas: 0, acertos: 0 } };
+  const e = { v: 2, contrada: idContrada, dinheiro: 10, fama: 0, cavalos: [], ativo: null, bau: [], mercado: [], semana: 0, prox: 1, venceu: {}, correu: {}, pasto: [], teve: false, viu: {}, pareos: 0, apostou: false, tot: { corridas: 0, vitorias: 0, apostas: 0, acertos: 0 } };
   reporMercado(e); return e;
 }
 export function novoCavalo(e, r) {
@@ -40,6 +40,11 @@ export function passarSemana(e, correu) {
   if (e.dinheiro < 5) { e.dinheiro = 5; return 'nonna'; }
   return null;
 }
+
+// Sem apostas livres, a forja do pai é a saída de quem ficou sem cavalo, sem inscrição ou com o cavalo ferido.
+export const SOLDO = 15;
+export function precisaForja(e) { if (!e.teve) return false; const sao = e.cavalos.some(c => c.saude >= MIN_SAUDE); return sao ? e.dinheiro < CORRIDAS[0].taxa : e.cavalos.length ? true : e.dinheiro < e.mercado[0].preco; }
+export function trabalhar(e) { if (!precisaForja(e)) return false; e.dinheiro += SOLDO; passarSemana(e, null); return true; }
 
 // ---------- estábulo ----------
 export function comprar(e, id) {
@@ -90,7 +95,7 @@ export function escalar(e, corrida) {
 // res: {pos, hurt, quedas, fora, ordem:[contradas]}
 export function concluir(e, corrida, res) {
   const c = ativo(e), out = { premio: 0, fama: 0, rival: [], gravidade: null, aposentado: false };
-  e.dinheiro -= corrida.taxa; c.corridas++; e.tot.corridas++;
+  e.dinheiro -= corrida.taxa; e.apostou = false; c.corridas++; e.tot.corridas++;
   if (res.pos <= 3 && !res.fora) { out.premio = corrida.premio[res.pos - 1]; out.fama = corrida.pontos[res.pos - 1]; }
   if (res.pos === 1 && !res.fora) { c.vitorias++; e.tot.vitorias++; if (corrida.palio && !e.venceu[corrida.id]) out.primeiro = true; e.venceu[corrida.id] = (e.venceu[corrida.id] || 0) + 1; }
   out.rival = rivalDe(e.contrada).filter(r => res.ordem.includes(r) && !res.fora && res.ordem.indexOf(r) > res.ordem.indexOf(e.contrada));
@@ -117,11 +122,12 @@ export function montarPareo(e, facil) {
   const ids = shuffle(R, CONTRADAS.map(c => c.id)).slice(0, 4), nomes = shuffle(R, NOMES), base = 26 + R() * 24, bo = { 0: shuffle(R, BOATOS[0]), 1: shuffle(R, BOATOS[1]), 2: shuffle(R, BOATOS[2]) }, formas = facil ? shuffle(R, [2, 1, 0, 1]) : shuffle(R, [2, 1, R() < .5 ? 0 : 1, R() < .5 ? 0 : 1]);
   const l = ids.map((id, i) => { const a = adversario(id, 0), forma = formas[i], n = base + (facil ? (forma === 2 ? -2 : (R() - .5) * 6) : (R() - .5) * 13); let s = 0; K.forEach(k => { a.stats[k] = clamp(n + (R() - .5) * 6, 5, 100); s += a.stats[k] * (k === 'vel' ? 2 : 1); }); a.forca = s / 6; a.nome = nomes[i]; a.forma = forma; a.boato = bo[forma][i % 4]; a.ef = { vel: (forma - 1) * (facil ? 9 : 6), fol: (forma - 1) * (facil ? 9 : 6), arr: (forma - 1) * 5 }; return a; });
   const w = l.map(a => Math.exp(a.forca / TAU)), soma = w.reduce((a, b) => a + b);
-  l.forEach((a, i) => { const p = .88 * w[i] / soma + .12 / 4; a.vencer = Math.max(1.3, Math.round(.95 / p * 10) / 10); a.pos = i; if (facil) a.vencer = forma3(a); });
+  l.forEach((a, i) => { const p = .88 * w[i] / soma + .12 / 4; a.vencer = Math.max(1.3, Math.round(.95 / p * 10) / 10); a.pos = i; if (facil) a.vencer = 7; });
   const fav = Math.min(...l.map(a => a.vencer)); l.forEach(a => a.favorito = a.vencer === fav); return l;
 }
-const forma3 = a => a.forma === 2 ? 3 : a.forma === 1 ? 2.4 : 2;
-export function apostar(e, v) { v = Math.floor(v); if (v < 1 || v > e.dinheiro || v > LIMITE(e)) return false; e.dinheiro -= v; e.tot.apostas++; return true; }
+// Uma aposta no começo da história e uma entre cada corrida.
+export const podeApostar = e => !e.apostou && (!e.teve || e.cavalos.length > 0);
+export function apostar(e, v) { v = Math.floor(v); if (!podeApostar(e) || v < 1 || v > e.dinheiro || v > LIMITE(e)) return false; e.dinheiro -= v; e.apostou = true; e.tot.apostas++; return true; }
 export function liquidar(e, ap, ordem) { const i = ordem.indexOf(ap.contrada), ok = i === 0, g = ok ? Math.max(1, Math.round(ap.valor * ap.odd)) : 0; if (ok) e.tot.acertos++; e.dinheiro += g; return { ok, ganho: g, lugar: i + 1, nonna: passarSemana(e, null) }; }
 
 const CH = 'palio1687';

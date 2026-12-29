@@ -70,7 +70,6 @@ function proxima() {
   if (!dial) return; if (dial.n < dial.txt?.length) { dial.n = dial.txt.length; return escrever(); }
   if (++dial.i >= dial.c.f.length) return fimCena();
   const [q, t] = dial.c.f[dial.i]; dial.txt = troca(t); dial.n = 0; dial.q = q; const dir = q === 'vanni' || q === 'cardeal' || q === 'capitano';
-  if (dial.id === 'abertura') cavCena = dial.i >= 3 ? BIANCHINA : null;
   falaEl.innerHTML = `<button class="btn p pula">Pular</button>${q === 'narra' ? '' : `<img class="rosto ${dir ? 'dir' : ''}" src="img/r-${q}.png" alt="">`}<div class="cxf">${q === 'narra' ? '' : `<div class="nome">${troca(GENTE[q])}</div>`}<div class="tx" aria-live="polite"></div><div class="mais"></div></div>`; escrever();
 }
 function escrever() { const e = falaEl.querySelector('.tx'); if (e) { const n = Math.floor(dial.n); e.innerHTML = esp(dial.txt.slice(0, n)) + `<span style="opacity:0">${esp(dial.txt.slice(n))}</span>`; falaEl.querySelector('.mais').hidden = n < dial.txt.length; } }
@@ -84,17 +83,18 @@ function titulo() {
 }
 acoes.recomecar = () => caixa('Começar de novo?', '<p>Seus cavalos, seu dinheiro e sua fama serão apagados.</p>', bt('fechar', 'Manter') + bt('apagar', 'Apagar tudo'));
 acoes.apagar = () => { fechar(); G.apagar(); est = null; acoes.novo(); };
-acoes.retomar = () => est.viu.treinou ? est.teve || est.viu.aposta1 ? hub() : cena('aposta1', acoes.apostas) : cena('abertura', treino);
+acoes.retomar = () => { if (est.teve) return hub(); if (est.dinheiro >= est.mercado[0].preco) return acoes.mercado(); escolha = est.contrada; acoes.jurar(); };
 let escolha = 'bruco';
 acoes.novo = () => { const c = contrada(escolha); pagina('contrada', `<h2>De qual contrada você é?</h2><p>Em Siena, isso vem antes do nome. São estas as cores que você vai vestir.</p><div class="contr">${CONTRADAS.map(c => `<button data-a="contr" data-v="${c.id}" aria-pressed="${c.id === escolha}">${br(c.id, '')}${c.nome}<small>${c.pt}</small></button>`).join('')}</div>`, `<div style="flex:1.2;line-height:1.15">${c.nome}<br><small>${c.rival.length ? 'Rival: ' + c.rival.map(r => contrada(r).nome).join(' e ') : 'Sem rival'}</small></div>${bt('jurar', 'Sou da ' + c.nome, 'ouro')}`, true); };
 acoes.contr = v => { escolha = v; acoes.novo(); };
-acoes.jurar = () => { est = G.novoJogo(escolha); salvar(); cena('abertura', treino); };
-function treino() { iniciarCorrida({ corrida: { id: 'treino', pista: 'contado', voltas: 1 }, l: [{ ...BIANCHINA, contrada: est.contrada, eu: true }], jogador: 0, treino: true }); }
-const depoisTreino = () => cena('treinou', () => cena('aposta1', acoes.apostas), { cavalo: BIANCHINA });
+acoes.jurar = () => { est = G.novoJogo(escolha); salvar(); cena('abertura', acoes.apostas, { cavalo: BIANCHINA }); };
+function treino() { iniciarCorrida({ corrida: { id: 'treino', pista: 'contado', voltas: 1 }, l: [{ ...G.ativo(est), contrada: est.contrada, eu: true }], jogador: 0, treino: true }); }
+const depoisTreino = () => cena('treinou', hub);
 
 function objetivo() {
-  if (!est.teve) return `Junte <b>${din(est.mercado[0].preco)}</b> nas apostas para comprar o seu primeiro cavalo.`;
-  if (!est.cavalos.length) return 'Seu estábulo está vazio. Aposte e compre outro cavalo.';
+  if (!est.teve) return 'Compre o seu <b>primeiro cavalo</b> no mercado.';
+  if (G.precisaForja(est)) return est.cavalos.length ? est.dinheiro < 4 ? 'Falta dinheiro para a inscrição. Ajude o seu pai na <b>forja</b>.' : 'Seu cavalo precisa descansar. Enquanto isso, ajude o seu pai na <b>forja</b>.' : 'Você ficou sem cavalo. Trabalhe na <b>forja</b> e junte para outro.';
+  if (!est.cavalos.length) return 'Seu estábulo está vazio. Compre outro cavalo no mercado.';
   const p = CORRIDAS.find(c => !est.venceu[c.id]);
   if (!p) return 'Você é uma <b>lenda de Siena</b>. Defenda seu nome quantas vezes quiser.';
   if (!G.liberada(est, p)) return `Faltam <b>${p.fama - est.fama} de fama</b> para o ${p.nome}. Corra mais e vença.`;
@@ -102,9 +102,10 @@ function objetivo() {
 }
 function hub() {
   A.musica('menu'); A.publico(0); const c = G.ativo(est);
-  pagina('hub', `<p class="obj">${objetivo()}</p>${c ? `<div><h3>${c.nome}</h3><small>${raca(c.raca).nome}, saúde ${c.saude}%</small></div>` : ''}<div class="menu">${c ? bi('corridas', 'correr', 'Correr', 'ouro largo') : est.dinheiro >= est.mercado[0].preco ? bi('mercado', 'mercado', 'Comprar cavalo', 'ouro largo') + bi('apostas', 'apostar', 'Apostar') : bi('apostas', 'apostar', 'Apostar', 'ouro largo')}${c ? bi('apostas', 'apostar', 'Apostar') : ''}${c || est.dinheiro < est.mercado[0].preco ? bi('mercado', 'mercado', 'Mercado') : ''}${bi('estabulo', 'estabulo', 'Estábulo', '', '', !est.cavalos.length && !est.pasto.length)}${bi('loja', 'loja', 'Acessórios', '', '', !est.teve)}${bi('ajuda', 'ajuda', 'Regras')}${bi('mudo', 'som', A.mudo ? 'Ligar som' : 'Desligar som')}</div>`);
+  pagina('hub', `<p class="obj">${objetivo()}</p>${c ? `<div><h3>${c.nome}</h3><small>${raca(c.raca).nome}, saúde ${c.saude}%</small></div>` : ''}<div class="menu">${c ? bi('corridas', 'correr', 'Correr', 'ouro largo') : est.dinheiro >= est.mercado[0].preco ? bi('mercado', 'mercado', 'Comprar cavalo', 'ouro largo') : ''}${G.precisaForja(est) ? bi('forja', 'loja', `Forja, +${G.SOLDO} scudi`, c ? '' : 'ouro largo') : ''}${c ? bi('apostas', 'apostar', est.apostou ? 'Já apostou' : 'Apostar', '', '', !G.podeApostar(est) || est.dinheiro < 1) : ''}${c || est.dinheiro < est.mercado[0].preco ? bi('mercado', 'mercado', 'Mercado') : ''}${bi('estabulo', 'estabulo', 'Estábulo', '', '', !est.cavalos.length && !est.pasto.length)}${bi('loja', 'loja', 'Acessórios', '', '', !est.teve)}${bi('ajuda', 'ajuda', 'Regras')}${bi('mudo', 'som', A.mudo ? 'Ligar som' : 'Desligar som')}</div>`);
 }
 acoes.hub = () => { fechar(); hub(); }; acoes.mudo = () => { A.alternarMudo(); hub(); };
+acoes.forja = () => { if (!G.trabalhar(est)) return A.som('nao'); A.som('moeda'); salvar(); hub(); };
 const voltar = bt('hub', 'Voltar');
 
 const retratos = {};
@@ -140,13 +141,13 @@ acoes.equipar = v => { G.equipar(est, G.ativo(est), v); salvar(); acoes.loja(); 
 
 acoes.corridas = () => {
   const c = G.ativo(est);
-  pagina('corridas', `<h2>Correr</h2>${c.saude < G.MIN_SAUDE ? `<p class="obj">${c.nome} está ferido demais para correr. Chame o ferrador ou espere uma semana apostando.</p>` : c.saude < 60 ? `<p class="obj">${c.nome} está com ${c.saude}% de saúde. Outra queda pode ser grave.</p>` : ''}<div class="grade">${CORRIDAS.map(r => { const ok = G.liberada(est, r); return `<article class="cart ${ok ? '' : 'lock'}"><h3>${r.palio && est.correu[r.id] ? r.nome + ', edição extraordinária' : r.nome}</h3><small>${r.palio && est.correu[r.id] ? 'Piazza del Campo' : r.local}. ${r.texto}</small><small>${r.voltas} ${r.voltas === 1 ? 'volta' : 'voltas'}, ${r.n} cavalos. Prêmio de ${din(r.premio[0])}${r.taxa ? `, inscrição de ${r.taxa}` : ''}.</small><div class="linha"><span class="x"><small>${est.venceu[r.id] ? `Vencida ${est.venceu[r.id]} ${est.venceu[r.id] === 1 ? 'vez' : 'vezes'}` : ok ? '' : r.depois && !est.venceu[r.depois] ? 'Vença antes o Palio de Provenzano' : `Pede ${r.fama} de fama`}</small></span>${ok ? bt('largada', 'Inscrever', 'ouro p', r.id, est.dinheiro < r.taxa || c.saude < G.MIN_SAUDE) : ''}</div></article>`; }).join('')}</div>`, voltar);
+  pagina('corridas', `<h2>Correr</h2>${c.saude < G.MIN_SAUDE ? `<p class="obj">${c.nome} está ferido demais para correr. Chame o ferrador ou trabalhe uns dias na forja.</p>` : c.saude < 60 ? `<p class="obj">${c.nome} está com ${c.saude}% de saúde. Outra queda pode ser grave.</p>` : ''}<div class="grade">${CORRIDAS.map(r => { const ok = G.liberada(est, r); return `<article class="cart ${ok ? '' : 'lock'}"><h3>${r.palio && est.correu[r.id] ? r.nome + ', edição extraordinária' : r.nome}</h3><small>${r.palio && est.correu[r.id] ? 'Piazza del Campo' : r.local}. ${r.texto}</small><small>${r.voltas} ${r.voltas === 1 ? 'volta' : 'voltas'}, ${r.n} cavalos. Prêmio de ${din(r.premio[0])}${r.taxa ? `, inscrição de ${r.taxa}` : ''}.</small><div class="linha"><span class="x"><small>${est.venceu[r.id] ? `Vencida ${est.venceu[r.id]} ${est.venceu[r.id] === 1 ? 'vez' : 'vezes'}` : ok ? '' : r.depois && !est.venceu[r.depois] ? 'Vença antes o Palio de Provenzano' : `Pede ${r.fama} de fama`}</small></span>${ok ? bt('largada', 'Inscrever', 'ouro p', r.id, est.dinheiro < r.taxa || c.saude < G.MIN_SAUDE) : ''}</div></article>`; }).join('')}</div>`, voltar);
 };
 acoes.ajuda = () => pagina('ajuda', `<h2>Regras do Palio</h2><article class="cart"><h3>Como correr</h3><table><tr><td>Galopar</td><td>Seta para cima ou W</td></tr><tr><td>Direita, para dentro</td><td>Seta direita ou D</td></tr><tr><td>Esquerda, para fora</td><td>Seta esquerda ou A</td></tr><tr><td>Chicote</td><td>Espaço</td></tr><tr><td>Pausa</td><td>P ou Esc</td></tr></table><p>No celular e no tablet, o polegar esquerdo segura as rédeas e o direito galopa. Escorregue o polegar direito até o chicote sem perder o galope.</p></article>
 <article class="cart"><p>Solte o galope antes de San Martino e do Casato: as setas verdes ficam vermelhas quando você está rápido demais. Rápido demais, a curva joga você contra o muro.</p><p>Encostou, os cavalos se desequilibram. Se não separar na hora, os dois caem, e toda queda machuca. Dois ferimentos graves podem aposentar o cavalo.</p><p>Cada chicotada dá velocidade e sobe o risco. Com o risco alto, o cavalo se machuca sozinho e as quedas pioram.</p><p>Sem galopar, ele recupera o fôlego.</p></article>
 <article class="cart"><h3>O que é verdade</h3><p>Dez das 17 contradas correm, três voltas em sentido horário. A largada, a mossa, acontece quando a rincorsa entra. Um cavalo sem fantino, o scosso, também pode vencer.</p><p>Em 2 de julho de 1687, a vitória foi atribuída à contrada do Bruco.</p><h3>O que é licença do jogo</h3><p>No Palio real os cavalos são sorteados. O limite de dez, as rivalidades atuais e o Palio de agosto são posteriores a 1687.</p></article>`, voltar);
 
-acoes.comprar = v => { const prim = !est.teve, c = G.comprar(est, +v); if (!c) return A.som('nao'); A.som('moeda'); salvar(); if (prim) return cena('comprou', hub, { nome: c.nome }); acoes.mercado(); caixa('Negócio fechado', `<p>${c.nome} agora corre pela ${contrada(est.contrada).nome}.</p>`, bt('hub', 'Levar ao estábulo', 'ouro')); };
+acoes.comprar = v => { const prim = !est.teve, c = G.comprar(est, +v); if (!c) return A.som('nao'); A.som('moeda'); salvar(); if (prim) return cena('comprou', treino, { nome: c.nome }); acoes.mercado(); caixa('Negócio fechado', `<p>${c.nome} agora corre pela ${contrada(est.contrada).nome}.</p>`, bt('hub', 'Levar ao estábulo', 'ouro')); };
 
 let pareo = null;
 acoes.largada = v => {
@@ -158,11 +159,11 @@ acoes.correr = () => iniciarCorrida({ corrida: pareo.r, l: pareo.l, jogador: 0 }
 
 // ---------- apostas: escolha um cavalo e torça ----------
 let ap = null;
-acoes.apostas = () => { const facil = !est.teve; ap = { l: G.montarPareo(est, facil), facil, sel: null, valor: facil ? est.dinheiro : Math.min(20, est.dinheiro) }; telaAposta(); };
+acoes.apostas = () => { if (!G.podeApostar(est)) return hub(); const facil = !est.teve; ap = { l: G.montarPareo(est, facil), facil, sel: null, valor: facil ? est.dinheiro : Math.min(20, est.dinheiro) }; telaAposta(); };
 function telaAposta() {
   const s = ap.l.find(x => x.contrada === ap.sel), lim = Math.min(est.dinheiro, G.LIMITE(est)); ap.valor = Math.max(1, Math.min(ap.valor, lim));
   const fichas = [...new Set([10, 20, 50, 100, 200].filter(x => x < lim).slice(-3).concat(lim))];
-  pagina('aposta', `<h2>O que se diz na praça</h2><p>Ouça os boatos e escolha o seu cavalo.</p>${ap.l.map(x => `<button class="cart par ${x.contrada === ap.sel ? 'sel' : ''}" data-a="sel" data-v="${x.contrada}" aria-pressed="${x.contrada === ap.sel}"><div class="linha">${br(x.contrada, '')}<div class="x"><h3>${x.nome}</h3><small>${contrada(x.contrada).nome}${x.favorito && !ap.facil ? ', favorito' : ''}</small></div><div class="odd">${x.vencer.toLocaleString('pt-BR')}x</div></div><q>${x.boato}</q></button>`).join('')}${fichas.length > 1 ? `<h3>Quanto você põe?</h3><div class="chips">${fichas.map(f => bt('ficha', f === est.dinheiro ? `Tudo (${f})` : f, f === ap.valor ? 'ouro p' : 'p', f)).join('')}</div>` : ''}`, (est.teve ? voltar : '') + bt('apostarJa', s ? `Apostar ${ap.valor}, ganhar ${Math.round(ap.valor * s.vencer)}` : 'Escolha um cavalo', 'ouro', '', !s));
+  pagina('aposta', `<h2>O que se diz na praça</h2><p>${ap.facil ? 'Ouça os boatos e ponha os seus dez scudi em um cavalo.' : 'Uma aposta por corrida. Ouça os boatos e escolha bem.'}</p>${ap.l.map(x => `<button class="cart par ${x.contrada === ap.sel ? 'sel' : ''}" data-a="sel" data-v="${x.contrada}" aria-pressed="${x.contrada === ap.sel}"><div class="linha">${br(x.contrada, '')}<div class="x"><h3>${x.nome}</h3><small>${contrada(x.contrada).nome}${x.favorito && !ap.facil ? ', favorito' : ''}</small></div><div class="odd">${x.vencer.toLocaleString('pt-BR')}x</div></div><q>${x.boato}</q></button>`).join('')}${fichas.length > 1 && !ap.facil ? `<h3>Quanto você põe?</h3><div class="chips">${fichas.map(f => bt('ficha', f === est.dinheiro ? `Tudo (${f})` : f, f === ap.valor ? 'ouro p' : 'p', f)).join('')}</div>` : ''}`, (est.teve ? voltar : '') + bt('apostarJa', s ? `Apostar ${ap.valor}, ganhar ${Math.round(ap.valor * s.vencer)}` : 'Escolha um cavalo', 'ouro', '', !s));
 }
 acoes.sel = v => { ap.sel = v; telaAposta(); }; acoes.ficha = v => { ap.valor = +v; telaAposta(); };
 acoes.apostarJa = () => { if (!G.apostar(est, ap.valor)) return A.som('nao'); A.som('moeda'); est.pareos++; salvar(); const i = ap.l.findIndex(x => x.contrada === ap.sel); iniciarCorrida({ corrida: { id: 'aposta', pista: 'campo', voltas: 1 }, l: ap.l, jogador: -1, foco: i, aposta: { contrada: ap.sel, valor: ap.valor, odd: ap.l[i].vencer } }); };
@@ -196,7 +197,7 @@ const zerar = () => { for (const k in tecla) tecla[k] = 0; dedos.clear(); whipPe
 addEventListener('blur', zerar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (corr && !corr.pausa) pausar(); A.suspender(true); } else A.suspender(false); });
 $('#pausa').addEventListener('click', () => pausar());
-function pausar() { if (!corr || corr.fim) return; if (corr.pausa) return acoes.seguir(); corr.pausa = true; zerar(); const t = corr.treino, j = corr.jogador >= 0; caixa('Pausa', t ? '<p>Mastro Elia espera.</p>' : j ? '<p>Desistir conta como último lugar.</p>' : '<p>Sua aposta continua valendo.</p>', (t ? bt('pularTreino', 'Pular treino') : j ? bt('desistir', 'Desistir') : bt('pular', 'Ver resultado')) + bt('mudoC', A.mudo ? 'Ligar som' : 'Desligar som') + bt('seguir', 'Continuar', 'ouro')); }
+function pausar() { if (!corr || corr.fim) return; if (corr.pausa) return acoes.seguir(); corr.pausa = true; zerar(); const t = corr.treino, j = corr.jogador >= 0; caixa('Pausa', t ? '<p>Seu pai espera.</p>' : j ? '<p>Desistir conta como último lugar.</p>' : '<p>Sua aposta continua valendo.</p>', (t ? bt('pularTreino', 'Pular treino') : j ? bt('desistir', 'Desistir') : bt('pular', 'Ver resultado')) + bt('mudoC', A.mudo ? 'Ligar som' : 'Desligar som') + bt('seguir', 'Continuar', 'ouro')); }
 acoes.mudoC = (v, b) => { b.textContent = A.alternarMudo() ? 'Ligar som' : 'Desligar som'; };
 acoes.seguir = () => { fechar(); if (corr) corr.pausa = false; };
 acoes.pularTreino = () => { fechar(); terminar(); };
@@ -206,10 +207,10 @@ acoes.pular = () => { fechar(); const r = corr.race; while (r.fase !== 'fim') { 
 // ---------- corrida ----------
 function iniciarCorrida({ corrida, l, jogador, foco = 0, aposta, treino }) {
   tela_ = 'corrida'; ui.innerHTML = ''; fechar(); medir();
-  const m = V.mundo3(corrida.pista), race = new Race({ pista: corrida.pista, voltas: corrida.voltas, corredores: l, rng: G.rng, jogador }); if (treino) race.tSolta = .7;
+  const m = V.mundo3(corrida.pista), race = new Race({ pista: corrida.pista, voltas: corrida.voltas, corredores: l, rng: G.rng, jogador, vence: aposta && !est.teve ? foco : -1 }); if (treino) race.tSolta = .7;
   corr = { corrida, race, m, l, jogador, foco, aposta, treino, vis: l.map(c => G.visual(c, c.contrada)), po: [], cam: new V.Camera(), acc: 0, vel: 1, pausa: false, aviso: '', avT: 0, casco: 0, hudT: 0, t: 0, passo: 0, usoR: 0 };
   demo = null; cv2.hidden = true; V.pintar(corr.vis); zerar(); hud.hidden = false; const j = jogador >= 0;
-  for (const e of [redea, bgal, bchi, $('#barras')]) e.hidden = !j; $('#assist').hidden = j; $('#pos').hidden = $('#fila').hidden = l.length < 2; $('#volta').hidden = !!treino; $('#curva').hidden = true;
+  for (const e of [redea, bgal, bchi, $('#barras')]) e.hidden = !j; $('#assist').hidden = j; $('#pulaT').hidden = !treino; $('#pos').hidden = $('#fila').hidden = l.length < 2; $('#volta').hidden = !!treino; $('#curva').hidden = true;
   if (!j) $('#assist .v').innerHTML = [1, 2].map(v => `<button class="btn p" data-a="vel" data-v="${v}">${v}x</button>`).join('') + bt('pular', 'Pular', 'p');
   desenharMapa(m.T); avisar(treino ? 'Segure GALOPE para sair' : j ? 'Espere a corda cair...' : `Toque em Torcer para empurrar ${l[foco].nome}!`, treino ? 99 : 2.6); A.musica('corrida'); A.som('rufo'); A.publico(treino ? 0 : corrida.pista === 'campo' ? .2 : .08);
 }
@@ -263,7 +264,7 @@ function atualizar(dt) {
   c.acc += Math.min(.1, dt) * c.vel;
   while (c.acc >= h) { c.acc -= h; inp.whip = false; if (whipPend && p && p.whipT <= .05) { inp.whip = r.fase === 'corrida'; whipPend = false; } r.step(h, inp); eventos(); if (r.fase === 'fim') break; }
   c.t += dt; c.avT -= dt; if (c.avT <= 0 && c.aviso) avisar('', 0);
-  const f = p || r.r[c.foco]; c.casco -= f.v * dt * c.vel / 26; if (c.casco <= 0 && f.st === 'run' && f.v > 20) { c.casco = c.casco < -.5 ? .4 : [.24, .24, .52][c.kc = ((c.kc || 0) + 1) % 3]; A.som('casco', .9); }
+  const f = p || r.r[c.foco]; if (f.st === 'run' && f.v > 8) { const a = c.fa ?? f.fase; for (const q of [.05, .3, .5]) { const d = Math.floor(f.fase - q) - Math.floor(a - q); if (d === 1) A.som('casco', q === .05 ? 1 : .7); } } c.fa = f.fase;
   mexerPoeira(c, dt);
   if (p && r.fase === 'corrida') {
     c.curva = p.st === 'run' && p.tf === null ? proxCurva(r, p) : null; const k = c.curva && (c.curva.nome || 'curva') + Math.floor(p.s / c.m.T.len); if (k && k !== c.ck) { c.ck = k; A.som('curva'); } if (c.treino) guiarTreino(p, inp, dt);
@@ -275,11 +276,11 @@ function terminar() {
   const c = corr, r = c.race, ordem = r.ordem(), ids = ordem.map(x => c.l[x.i].contrada); hud.hidden = true; corr = null; A.publico(.03); A.urgencia(0); for (const b of [bgal, redea, bchi]) b.classList.remove('dica'); zerar();
   if (c.treino) return depoisTreino();
   const tab = `<table>${ordem.map((x, i) => `<tr class="${x.i === c.jogador || (c.aposta && x.i === c.foco) ? 'eu' : ''}"><td>${x.st === 'out' ? '' : ord(i + 1)}</td><td>${br(c.l[x.i].contrada)} ${contrada(c.l[x.i].contrada).nome}${x.scosso ? ' <small>scosso</small>' : ''}</td><td>${x.st === 'out' ? 'abandonou' : x.tf ? (x.tf - r.t0).toFixed(1).replace('.', ',') + ' s' : 'na pista'}</td></tr>`).join('')}</table>`;
-  const nonna = '<p class="obj">Seus bolsos estavam vazios. Nonna Pia lhe deu uns trocados e uma bronca.</p>'; A.musica('menu');
+  const nonna = '<p class="obj">Seus bolsos estavam vazios. Nona Pina lhe deu uns trocados e uma bronca.</p>'; A.musica('menu');
   if (c.aposta) {
-    const o = G.liquidar(est, c.aposta, ids), nome = c.l[c.foco].nome; if (!est.teve && est.dinheiro < 20) est.dinheiro = 20; salvar(); A.som(o.ok ? 'vitoria' : 'derrota');
-    const preco = est.mercado[0].preco, rico = !est.teve && est.dinheiro >= preco; seq = []; if (rico && !est.viu.ganhou1) seq.push(['ganhou1']); if (!est.teve && !o.ok && !est.viu.perdeu1) seq.push(['perdeu1']); destino = rico ? acoes.mercado : est.teve ? hub : acoes.apostas;
-    return pagina('resultado', `<h2>${o.ok ? `${nome} venceu!` : `${nome} chegou em ${lugar(o.lugar)}`}</h2><p class="res ${o.ok ? 'bom' : 'mau'}">${o.ok ? `Você recebeu ${din(o.ganho)}` : `Você perdeu ${din(c.aposta.valor)}`}</p>${!est.teve && !rico && o.ok ? `<p class="obj">Faltam <b>${din(preco - est.dinheiro)}</b> para o primeiro cavalo.</p>` : ''}${o.nonna && est.teve ? nonna : ''}${tab}`, (est.teve ? bt('apostas', 'Outro páreo') : '') + bt('seguirHist', 'Continuar', 'ouro'));
+    const o = G.liquidar(est, c.aposta, ids), nome = c.l[c.foco].nome; salvar(); A.som(o.ok ? 'vitoria' : 'derrota');
+    const preco = est.mercado[0].preco, rico = !est.teve && est.dinheiro >= preco; seq = []; if (rico) seq.push(['ganhou1']); destino = rico ? acoes.mercado : hub;
+    return pagina('resultado', `<h2>${o.ok ? `${nome} venceu!` : `${nome} chegou em ${lugar(o.lugar)}`}</h2><p class="res ${o.ok ? 'bom' : 'mau'}">${o.ok ? `Você recebeu ${din(o.ganho)}` : `Você perdeu ${din(c.aposta.valor)}`}</p>${o.nonna && est.teve ? nonna : ''}${tab}`, bt('seguirHist', 'Continuar', 'ouro'));
   }
   const p = r.r[c.jogador], cav = G.ativo(est), nome = cav.nome, pos = ordem.indexOf(p) + 1, fora = p.st === 'out', v = pos === 1 && !fora, primeira = v && !est.venceu[c.corrida.id];
   const o = G.concluir(est, c.corrida, { pos, hurt: p.hurt, quedas: p.quedas, fora, ordem: ids }); salvar(); A.som(v ? 'vitoria' : 'derrota');
@@ -327,7 +328,7 @@ function quadro(t) {
   medir(); if (!iniciarGL(tela)) { ui.innerHTML = '<p class="carrega" style="padding:24px;text-align:center">Este navegador está sem WebGL 2. Atualize o navegador ou ative a aceleração gráfica para jogar.</p>'; return; }
   tela.addEventListener('webglcontextlost', e => { e.preventDefault(); if (corr) corr.pausa = true; caixa('A tela se apagou', '<p>O aparelho interrompeu os gráficos. Seu progresso está salvo.</p>', bt('recarregar', 'Voltar ao jogo', 'ouro')); });
   desenharIcone('galope', bgal.firstElementChild); desenharIcone('chicote', bchi.firstElementChild);
-  try { await Promise.all([carregarImagens(['galope', 'scosso', 'chicote', 'queda', 'parado', 'retrato', 'estabulo-h', 'estabulo-v', 'noite-h', 'noite-v']), document.fonts.load('20px Jersey'), document.fonts.load('40px Jacquard')]); } catch { ui.innerHTML = `<div class="carrega" style="text-align:center">Os cavalos não chegaram. Verifique a conexão.<br><br>${bt('recarregar', 'Tentar de novo', 'ouro')}</div>`; return; }
+  try { await Promise.all([carregarImagens(['galope', 'scosso', 'chicote', 'queda', 'parado', 'largada', 'retrato', 'estabulo-h', 'estabulo-v', 'noite-h', 'noite-v']), document.fonts.load('20px Jersey'), document.fonts.load('40px Jacquard')]); } catch { ui.innerHTML = `<div class="carrega" style="text-align:center">Os cavalos não chegaram. Verifique a conexão.<br><br>${bt('recarregar', 'Tentar de novo', 'ouro')}</div>`; return; }
   V.prepararSprites(); titulo(); requestAnimationFrame(quadro);
 })();
 acoes.recarregar = () => location.reload();
