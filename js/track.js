@@ -1,5 +1,6 @@
 // Pista em coordenadas (s, d): s = distância ao longo do eixo, d = desvio lateral (+ dentro, - fora).
-export const HALF = 54;
+export const HALF = 62;
+const ESC = 1.3;
 const N = 720;
 
 function shape(tipo) {
@@ -10,11 +11,10 @@ function shape(tipo) {
     for (let i = 0; i < 60; i++) p.push([-400 + 800 * i / 60, -190]);
     arc(0, -130, 440, 430, 0, Math.PI, 160);
   } else if (tipo === 'villa') {
-    arc(230, 0, 190, 200, -Math.PI / 2, Math.PI / 2, 60);
-    for (let i = 0; i < 20; i++) p.push([230 - 230 * i / 20, 200 - 45 * Math.sin(Math.PI * i / 20)]);
-    for (let i = 0; i < 20; i++) p.push([-230 * i / 20, 200 - 45 * Math.sin(Math.PI * i / 20)]);
-    arc(-230, 0, 190, 200, Math.PI / 2, 3 * Math.PI / 2, 60);
-    for (let i = 0; i < 40; i++) p.push([-230 + 460 * i / 40, -200]);
+    arc(190, 0, 175, 175, -Math.PI / 2, Math.PI / 2, 60);
+    for (let i = 0; i < 40; i++) p.push([190 - 380 * i / 40, 175 + 62 * i / 40]);
+    arc(-190, 0, 237, 237, Math.PI / 2, 3 * Math.PI / 2, 60);
+    for (let i = 0; i < 40; i++) p.push([-190 + 380 * i / 40, -237 + 62 * i / 40]);
   } else {
     arc(210, 0, 215, 215, -Math.PI / 2, Math.PI / 2, 60);
     for (let i = 0; i < 40; i++) p.push([210 - 420 * i / 40, 215]);
@@ -35,13 +35,13 @@ export function getTrack(tipo) {
   let { pts } = resample(shape(tipo), N);
   const it = tipo === 'campo' ? 520 : 300;
   for (let k = 0; k < it; k++) pts = pts.map((q, i) => { const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N]; return [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; });
-  const r = resample(pts, N); pts = r.pts;
+  const r = resample(pts.map(q => [q[0] * ESC, q[1] * ESC]), N); pts = r.pts;
   const len = r.len, h = len / N;
   const ang = pts.map((q, i) => { const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); });
   const cur = ang.map((_, i) => { let d = ang[(i + 3) % N] - ang[(i + N - 3) % N]; d = Math.atan2(Math.sin(d), Math.cos(d)); return d / (6 * h); });
   // largada: no arco de baixo, à direita (perto da Costarella, logo depois do Casato)
   let start = 0, best = 1e9; const alvo = tipo === 'campo' ? [170, 260] : [120, 210];
-  pts.forEach((q, i) => { const d = Math.hypot(q[0] - alvo[0], q[1] - alvo[1]); if (d < best) { best = d; start = i; } });
+  pts.forEach((q, i) => { const d = Math.hypot(q[0] - alvo[0] * ESC, q[1] - alvo[1] * ESC); if (d < best) { best = d; start = i; } });
   const idx = s => { const u = (((s / h + start) % N) + N) % N, i = Math.floor(u); return [i, u - i]; };
   const t = {
     tipo, len, pts, start,
@@ -54,7 +54,7 @@ export function getTrack(tipo) {
     },
   };
   // curvas fechadas, para avisos e nomes
-  t.curvas = []; const lim = .0056; let on = null;
+  t.curvas = []; const lim = (tipo === 'campo' ? .0056 : .0038) / ESC; let on = null;
   for (let s = 0; s < len; s += 4) { const k = t.kappa(s); if (k > lim && on === null) on = s; if ((k <= lim || s + 4 >= len) && on !== null) { if (s - on > 60) t.curvas.push({ a: on, b: s }); on = null; } }
   if (tipo === 'campo') { if (t.curvas[0]) t.curvas[0].nome = 'San Martino'; if (t.curvas[1]) t.curvas[1].nome = 'Casato'; }
   return cache[tipo] = t;

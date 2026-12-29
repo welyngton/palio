@@ -3,7 +3,8 @@ import { clamp } from './rng.js';
 import { getTrack, HALF } from './track.js';
 
 export const LIM = HALF - 5;
-const LX = 17, LY = 7;             // contato entre cavalos
+const LX = 17, LY = 7.5;           // contato entre cavalos
+const CK = 1.3;                    // a pista cresceu: curvatura normalizada para as regras
 const DRIFT = .6;                  // força centrífuga
 // o cavalo acompanha sozinho as curvas suaves; as fechadas exigem rédea
 export const forca = (v, k) => { const f = DRIFT * v * v * k; return Math.max(f * .3, f - 16); };
@@ -14,22 +15,24 @@ export class Race {
   constructor({ pista, voltas, corredores, rng, jogador = -1 }) {
     this.track = getTrack(pista); this.voltas = voltas; this.rng = rng; this.jogador = jogador;
     this.t = 0; this.fase = 'canape'; this.ev = []; this.chegada = []; this.fimT = null;
-    this.tSolta = 1.8 + rng() * 2.2; this.falsa = false;
+    this.tSolta = 1.8 + rng() * 2.2; this.falsa = false; this.solo = corredores.length === 1;
     this.dist = voltas * this.track.len;
     const n = corredores.length;
     this.r = corredores.map((c, i) => {
       const st = c.stats, pos = c.pos ?? i, rinc = n >= 9 && pos === n - 1, fila = Math.floor(pos / 5), col = pos % 5;
       const e = c.ef || {}, g = k => clamp(st[k] + (e[k] || 0), 0, 120);
       return {
-        i, c, s: rinc ? -112 : -14 - fila * 34, d: rinc ? 0 : 40 - col * 20 - (fila % 2 ? 8 : 0), v: 0, vd: 0, sta: 100, risk: 0, hurt: 0, boost: 0, lesao: 0,
-        top: (88 + g('vel') * .36) * (.86 + .14 * (c.saude ?? 100) / 100), acc: 34 + g('arr') * .5, fol: g('fol'), lat: 54 + g('cur') * .36, res: g('res'),
+        i, c, s: rinc ? -160 : -14 - fila * 36, d: rinc ? 0 : 46 - col * 23 - (fila % 2 ? 6 : 0), v: 0, vd: 0, sta: 100, risk: 0, hurt: 0, boost: 0, lesao: 0,
+        top: (94 + g('vel') * .37) * (.86 + .14 * (c.saude ?? 100) / 100), acc: 34 + g('arr') * .5, fol: g('fol'), lat: 54 + g('cur') * .36, res: g('res'),
         queda: clamp(e.queda || 0, 0, .7), risco: clamp(e.risco || 0, 0, .7), forca: 1 + (e.forca || 0), remonta: clamp(e.remonta || 0, 0, .8),
         st: 'run', scosso: false, downT: 0, inv: 0, atraso: 0, whipT: 0, fase: rng() * 6, quedas: 0, chicotadas: 0,
-        ai: { faixa: 32 - rng() * 44, audacia: .5 + rng() * .5, dia: .955 + rng() * .08, susto: 4 + rng() * 14, whipCd: 2 + rng() * 5, reac: .1 + rng() * .4 }, tf: null, rinc,
+        ai: { faixa: 42 - rng() * 70, audacia: .5 + rng() * .5, dia: .955 + rng() * .08, susto: 4 + rng() * 14, whipCd: 2 + rng() * 5, reac: .1 + rng() * .4 }, tf: null, rinc,
         inp: { gal: false, dir: 0, whip: false },
       };
     });
   }
+  torcer(i) { const r = this.r[i]; r.animo = Math.min(1, (r.animo || 0) + .13); }
+  vSegura(r) { const k = Math.max(this.track.kappa(r.s + r.v * .3), this.track.kappa(r.s + r.v * .8)) * CK; return Math.sqrt((r.lat + 16) / (DRIFT * Math.max(k, .0004))); }
   emit(tipo, r, x) { this.ev.push({ tipo, i: r ? r.i : -1, x }); }
 
   step(dt, inp) {
@@ -47,12 +50,12 @@ export class Race {
       else this.pilotar(r, dt);
       this.mover(r, dt);
     }
-    this.colisoes();
+    this.colisoes(dt);
     if (this.fimT === null && this.chegada.length) this.fimT = this.t;
     const vivos = this.r.filter(r => r.tf === null && r.st !== 'out');
     if (this.fase === 'corrida') {
       const pf = p ? (p.tf !== null || p.st === 'out') : true;
-      if (!vivos.length || (p ? (pf && (p.st === 'out' || this.t - p.tf > 2.2)) || (this.fimT && this.t - this.fimT > 25) : this.chegada.length >= Math.min(3, this.r.length) && this.t - this.fimT > 2.5) || this.t > 400) this.fase = 'fim';
+      if ((!vivos.length && !(p && p.tf !== null && this.t - p.tf < 2.2)) || (p ? (pf && (p.st === 'out' || this.t - p.tf > 2.2)) || (this.fimT && this.t - this.fimT > 25) : this.chegada.length >= Math.min(3, this.r.length) && this.t - this.fimT > 2.5) || this.t > 400) this.fase = 'fim';
     }
   }
 
@@ -65,22 +68,22 @@ export class Race {
       return;
     }
     if (r.atraso > 0) { r.atraso -= dt; return; }
-    const k = this.track.kappa(r.s), fim = r.tf !== null;
+    const kr = this.track.kappa(r.s), k = kr * CK, fim = r.tf !== null;
     if (r.inp.whip && r.whipT <= .05 && !r.scosso && !fim) this.chicote(r);
     if (r.st !== 'run') return;
     const gal = r.inp.gal && !fim;
-    const top = r.top * (r === this.r[this.jogador] ? 1 : r.ai.dia) * (1 + r.boost) * (r.sta <= 0 ? .78 : 1) * (1 - r.lesao) * (r.scosso ? .985 : 1) * (fim ? .5 : 1);
+    const top = r.top * (r === this.r[this.jogador] ? 1 : r.ai.dia * this.elastico(r)) * (1 + r.boost) * (1 + .055 * (r.animo || 0)) * (r.sta <= 0 ? .78 : 1) * (1 - r.lesao) * (r.scosso ? .985 : 1) * (fim ? .5 : 1);
     if (gal || fim) { r.v += (r.v < top ? r.acc * (1.15 - r.v / (top * 1.05)) * (1 + r.boost * 6) : -40) * dt; r.sta -= 3.1 / (.62 + r.fol / 90) * dt; }
     else { r.v -= 34 * dt; r.sta += (8 + r.fol * .05) * dt; }
     r.v = Math.max(gal ? 0 : 38, r.v); if (!gal && r.v < 39 && this.t - this.t0 < 1) r.v = 0;
     r.sta = clamp(r.sta, 0, 100);
     r.boost = Math.max(0, r.boost - .085 * dt);
-    r.risk = Math.max(0, r.risk - 3 * dt);
+    r.risk = Math.max(0, r.risk - 3 * dt); if (r.animo) r.animo = Math.max(0, r.animo - .42 * dt);
     // lateral: rédea contra a força que joga para fora
     const alvo = r.inp.dir * r.lat * clamp(r.v / 60, 0, 1);
     r.vd += (alvo - r.vd) * Math.min(1, 9 * dt);
     r.d += (r.vd - forca(r.v, k)) * dt;
-    r.s += r.v / (1 - r.d * k) * dt;
+    r.s += r.v / (1 - r.d * kr) * dt;
     r.fase += r.v * dt * .055;
     if (r.d > LIM) { r.d = LIM; r.vd = Math.min(0, r.vd); r.v *= 1 - .5 * dt; }
     if (r.d < -LIM) {
@@ -89,6 +92,9 @@ export class Race {
     }
     if (r.tf === null && r.s >= this.dist) { r.tf = this.t; this.chegada.push(r.i); this.emit('chega', r, this.chegada.length); }
   }
+
+  // mantém o grupo perto do jogador
+  elastico(r) { const p = this.r[this.jogador]; if (!p || p.tf !== null) return 1; const g = r.s - p.s; return g > 60 ? 1 - Math.min(.045, (g - 60) / 5000) : g < -90 ? 1 + Math.min(.03, (-g - 90) / 6000) : 1; }
 
   chicote(r) {
     r.whipT = .32; r.chicotadas++;
@@ -104,8 +110,8 @@ export class Race {
   cair(r, motivo) {
     if (r.st !== 'run' || r.tf !== null) return;
     const dano = (6 + r.v * .1) * (.7 + this.rng() * .6) * (1 + r.risk / 100) * (1 - r.queda) * (1.2 - r.res / 220);
-    r.hurt += dano; r.quedas++; r.boost = 0; r.st = 'down'; r.vd = 0;
-    r.downT = 2.4 * (1 - r.remonta * .6);
+    r.hurt += dano; r.quedas++; r.boost = 0; r.st = 'down'; r.vd = 0; r.caiuT = 0;
+    r.downT = 1.9 * (1 - r.remonta * .6);
     this.emit('queda', r, motivo);
     if (r.hurt >= 60) this.sair(r);
     else if (r.i !== this.jogador) { if (this.rng() < .4) { r.scosso = true; r.downT = 1.1; } else if (this.rng() < .3) this.sair(r); }
@@ -115,34 +121,41 @@ export class Race {
   // distância longitudinal com sinal (b à frente de a > 0), na mesma volta ou em voltas diferentes
   gap(a, b) { const L = this.track.len; let g = (b.s - a.s) % L; if (g > L / 2) g -= L; if (g < -L / 2) g += L; return g * (1 - (a.d + b.d) / 2 * this.track.kappa(a.s)); }
 
-  colisoes() {
+  colisoes(dt) {
     const R = this.r;
+    for (const r of R) { r.tocou = false; if (r.caiuT !== undefined && r.st !== 'run') r.caiuT += dt; }
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
       const a = R[i], b = R[j];
       if (a.tf !== null || b.tf !== null || a.inv > 0 || b.inv > 0) continue;
       if ((a.st === 'out' && a.downT <= 0) || (b.st === 'out' && b.downT <= 0)) continue;
       if (a.st !== 'run' && b.st !== 'run') continue;
-      const h = i === this.jogador ? .82 : 1;
-      if (Math.abs(a.d - b.d) < LY * h && Math.abs(this.gap(a, b)) < LX * h) { this.emit('toque', a, b.i); this.cair(a, 'toque'); this.cair(b, 'toque'); }
+      const h = i === this.jogador ? .86 : 1, g = this.gap(a, b), dd = b.d - a.d;
+      if (Math.abs(dd) >= LY * h || Math.abs(g) >= LX * h) continue;
+      // cavalo caído na frente ou batida forte por trás: queda na hora
+      const forte = a.st !== 'run' || b.st !== 'run' || Math.abs(a.v - b.v) > 42; if (!a.toque && !b.toque) this.emit('toque', a, b.i);
+      a.tocou = b.tocou = true; const lado = dd >= 0 ? 1 : -1; a.d -= lado * 16 * dt; b.d += lado * 16 * dt; a.v *= 1 - .35 * dt; b.v *= 1 - .35 * dt;
+      a.toque = (a.toque || 0) + dt; b.toque = (b.toque || 0) + dt;
+      if (forte || Math.min(a.toque, b.toque) > .32) { a.toque = b.toque = 0; if (a.st === 'run') this.cair(a, 'toque'); if (b.st === 'run') this.cair(b, 'toque'); }
     }
+    for (const r of R) if (!r.tocou) r.toque = Math.max(0, (r.toque || 0) - dt * 1.2);
   }
 
   pilotar(r, dt) {
     const T = this.track, a = r.ai, inp = r.inp; inp.whip = false;
-    const k0 = T.kappa(r.s), k1 = Math.max(k0, T.kappa(r.s + r.v * .45), T.kappa(r.s + r.v * .9));
+    const k0 = T.kappa(r.s) * CK, k1 = Math.max(k0, T.kappa(r.s + r.v * .45) * CK, T.kappa(r.s + r.v * .9) * CK);
     const vs = Math.sqrt((r.lat + 16) / (DRIFT * Math.max(k1, .0005))) * (.95 + a.audacia * .16);
     inp.gal = r.v < vs && !(r.sta < 6 && k1 > .004);
     if (r.sta < 12 && k1 < .004) a.pausa = 1.1;
     if (a.pausa > 0) { a.pausa -= dt; inp.gal = false; }
-    let alvo = k1 > .0045 ? 38 : a.faixa, livre = true;
+    let alvo = k1 > .0045 ? 44 - (r.i % 3) * 13 : a.faixa, livre = true;
     // desvia de quem está à frente e respeita quem está ao lado
     let bi = 0, bo = 0;
-    a.susto -= dt; if (a.susto < -.55) a.susto = 7 + this.rng() * 16; // de vez em quando o fantino se distrai
+    a.susto -= dt; if (a.susto < -.8) a.susto = 5 + this.rng() * 11; // de vez em quando o fantino se distrai
     for (const o of this.r) {
       const humano = o.i === this.jogador; // com o jogador, os adversários nunca se distraem
       if (o === r || (a.susto < 0 && !humano) || o.tf !== null || (o.st === 'out' && o.downT <= 0)) continue;
       const g = this.gap(r, o), dd = o.d - r.d, ad = Math.abs(dd), dv = r.v - o.v;
-      if (g > 0 && g < 34 + Math.max(0, dv) * 1.1 && ad < 13) {
+      if (g > 0 && g < 38 + Math.max(0, dv) * 1.3 && ad < 13) {
         livre = false;
         const lado = o.d > 8 ? -1 : o.d < -14 ? 1 : (dd > 0 ? -1 : 1);
         alvo = o.d + lado * 17;

@@ -4,26 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Palio 1687</title>
-<meta name="description" content="Jogo de corrida 2D no Palio de Siena em 1687: aposte, compre seu cavalo e vença pela sua contrada.">
-<meta name="theme-color" content="#2a1420">
+<meta name="description" content="Jogo de corrida no Palio de Siena em 1687, com cara de Super Nintendo: monte, galope e vença pela sua contrada.">
+<meta name="theme-color" content="#1d0f1c">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/Jersey15.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="tela" aria-hidden="true"></canvas>
-<main id="ui"></main>
+<canvas id="cena" aria-hidden="true"></canvas>
+<main id="ui"><p class="carrega">Selando os cavalos...</p></main>
 <div id="hud" hidden>
-  <div class="topo"><div id="pos"></div><div id="volta"></div><canvas id="mapa"></canvas><button id="pausa" aria-label="Pausar">II</button></div>
+  <div id="pos"></div><div id="volta"></div>
   <ol id="fila" aria-label="Classificação"></ol>
+  <canvas id="mapa"></canvas><button id="pausa" aria-label="Pausar"><i></i><i></i></button>
+  <div id="curva" hidden><b></b><span></span></div>
   <div id="aviso" role="status"></div>
-  <div id="barras"><label>Fôlego<i><b id="bfol"></b></i></label><label>Risco<i><b id="bris"></b></i></label><label>Ferimento<i><b id="bfer"></b></i></label></div>
-  <div id="pad">
-    <div class="lado"><button data-k="fora"><u>◀</u>Fora</button><button data-k="dentro"><u>▶</u>Dentro</button></div>
-    <div class="lado"><button data-k="whip" class="chic">Chicote</button><button data-k="gal" class="gal">Galope</button></div>
-  </div>
-  <div id="vel"></div>
+  <div id="barras"><label class="fol">Fôlego<i><b id="bfol"></b></i></label><label class="ris">Risco<i><b id="bris"></b></i></label><label class="fer">Ferimento<i><b id="bfer"></b></i></label></div>
+  <div id="redea" aria-label="Rédeas"><span class="e"></span><span class="d"></span><i></i></div>
+  <button id="bgal"><canvas width="24" height="24"></canvas>Galope</button>
+  <button id="bchi"><canvas width="24" height="24"></canvas>Chicote</button>
+  <div id="assist"><button id="btor">Torcer!</button><div class="v"></div></div>
 </div>
+<div id="fala" hidden></div>
 <div id="modal" hidden></div>
 <noscript>Este jogo precisa de JavaScript.</noscript>
 <script type="module" src="js/main.js"></script>

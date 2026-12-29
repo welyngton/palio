@@ -1,34 +1,43 @@
 # Palio 1687
 
-Jogo de corrida 2D no navegador, com gráficos inspirados nos anos 90, ambientado no Palio de Siena de 1687.
+Jogo de corrida no Palio de Siena, ambientado em 1687, com cara de Super Nintendo. Roda no navegador do celular, do dobrável, do tablet e do PC.
 
 **Jogar:** https://welyngton.github.io/palio/
 
-Você nasce em uma das 17 contradas com vinte scudi no bolso. Aposte, compre um ronzino, treine, equipe, venda, compre um cavalo melhor e vença o Palio de Provenzano em 2 de julho.
+## O jogo
 
-## Controles
+Só há um modo: a história. Você nasce em uma das 17 contradas, herda vinte scudi e uma cocheira vazia. Mastro Elia ensina a montar, os boatos da praça ajudam nas primeiras apostas, e com o prêmio você compra o primeiro cavalo. Depois vêm treino, acessórios, cavalos melhores e o Palio de 2 de julho.
+
+- Cavalos que se encostam se desequilibram e, se não separarem, caem e se machucam.
+- O chicote dá velocidade e aumenta o risco de ferimento.
+- Mais de um ferimento grave pode aposentar o cavalo.
+- Treinar, vencer e apresentar o cavalo aumenta o preço de venda.
 
 | Ação | Teclado | Toque |
-| --- | --- | --- |
-| Galopar | Seta para cima ou W | Galope |
-| Puxar para dentro | Seta direita ou D | Dentro |
-| Abrir para fora | Seta esquerda ou A | Fora |
-| Chicote | Espaço | Chicote |
-| Pausa | P ou Esc | II |
+|---|---|---|
+| Galope | ↑ ou W | botão Galope |
+| Rédea | ← → ou A D | metade esquerda da tela |
+| Chicote | Espaço | botão Chicote |
+| Pausa | P ou Esc | botão no canto |
+
+## História e licenças
+
+Contradas, cores, rivalidades e regras vêm da [Wikipédia italiana](https://it.wikipedia.org/wiki/Palio_di_Siena). O jogo toma liberdades: o dono compra o próprio cavalo, dez contradas correm, as rivalidades são as atuais e há um Palio em agosto. Os personagens são inventados, com exceção da família Chigi e da vila de Cetinale.
 
 ## Desenvolvimento
 
-Sem dependências e sem build: JavaScript puro, com todos os gráficos e sons gerados por código.
+Sem dependências e sem etapa de build: HTML, CSS, módulos JavaScript e WebGL 2.
 
-```sh
-python3 -m http.server 8123      # abre em http://localhost:8123
-node --test tests/jogo.test.mjs  # regras, economia e física
-node tests/bot.mjs               # dificuldade de cada corrida
-node tests/e2e.cjs               # telas em celular, dobrável, tablet e PC (precisa do Playwright)
+```
+python3 -m http.server 8123
+node --test tests/jogo.test.mjs
+node tests/e2e.cjs http://localhost:8123/
 ```
 
-## História e licenças do jogo
+`tools/` tem os geradores dos sprites (pré-renderizados em baixa resolução com three.js) e dos cenários do estábulo.
 
-Contradas, rivais e regras vêm da [Wikipedia](https://it.wikipedia.org/wiki/Palio_di_Siena). A vitória de 2 de julho de 1687, atribuída ao Bruco, vem de [ilpalio.org](https://www.ilpalio.org/vittorie1633-1691.htm). No Palio real os cavalos são sorteados; aqui você compra o seu. O limite de dez contradas, as rivalidades atuais e a corrida de agosto são posteriores a 1687.
+## Créditos
 
-Fontes Jacquard 24 e Jersey 15, sob a SIL Open Font License (em `fonts/`).
+- Modelo e animação de base do cavalo: Quaternius, *Ultimate Animated Animals*, CC0.
+- Fontes: Jersey 15 e Jacquard 24, licença OFL (em `fonts/`).
+- Música: arranjo próprio sobre *La Folia*, tema de domínio público, sintetizado no navegador.

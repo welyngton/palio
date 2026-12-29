@@ -93,9 +93,9 @@ export const ACESSORIOS = [
 export const acessorio = id => ACESSORIOS.find(a => a.id === id);
 
 export const CORRIDAS = [
-  { id:'contado', nome:'Corrida do contado', local:'Estrada de Asciano', pista:'contado', voltas:2, n:5, nivel:12, fama:0, taxa:4, premio:[45,22,10], pontos:[4,2,1], texto:'Camponeses, poeira e um pernil para quem chegar em último.' },
-  { id:'asciano', nome:'Palio dos vilarejos', local:'Montalcino', pista:'contado', voltas:3, n:7, nivel:24, fama:7, taxa:15, premio:[120,60,28], pontos:[6,3,1], texto:'Os melhores cavalos do sul da Toscana.' },
-  { id:'cetinale', nome:'Palio de Cetinale', local:'Vila do cardeal Flavio Chigi', pista:'villa', voltas:3, n:8, nivel:40, fama:22, taxa:40, premio:[300,150,70], pontos:[9,5,2], texto:'O cardeal oferece um prêmio em prata entre os ciprestes.' },
+  { id:'contado', nome:'Corrida do contado', local:'Estrada de Asciano', pista:'contado', voltas:1, n:5, nivel:15, fama:0, taxa:4, premio:[45,22,10], pontos:[4,2,1], texto:'Camponeses, poeira e um pernil para quem chegar em último.' },
+  { id:'asciano', nome:'Palio dos vilarejos', local:'Montalcino', pista:'contado', voltas:2, n:7, nivel:31, fama:7, taxa:15, premio:[120,60,28], pontos:[6,3,1], texto:'Os melhores cavalos do sul da Toscana.' },
+  { id:'cetinale', nome:'Palio de Cetinale', local:'Vila do cardeal Flavio Chigi', pista:'villa', voltas:2, n:8, nivel:48, fama:22, taxa:40, premio:[300,150,70], pontos:[9,5,2], texto:'O cardeal oferece um prêmio em prata entre os ciprestes.' },
   { id:'provenzano', nome:'Palio de Provenzano', local:'Piazza del Campo, 2 de julho de 1687', pista:'campo', voltas:3, n:10, nivel:64, fama:48, taxa:0, premio:[800,300,120], pontos:[25,8,4], texto:'O Palio. Três voltas, dez contradas, uma só vencedora.', palio:true },
   { id:'assunta', nome:'Palio da Assunta', local:'Piazza del Campo, 16 de agosto de 1687', pista:'campo', voltas:3, n:10, nivel:80, fama:70, taxa:0, premio:[1300,500,200], pontos:[30,10,5], texto:'Um Palio extraordinário. Só os melhores barberi.', palio:true, depois:'provenzano' },
 ];

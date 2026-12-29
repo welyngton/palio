@@ -1,0 +1,7 @@
+<body style="margin:0;background:#222"><canvas id="c" style="image-rendering:pixelated"></canvas><script type="module">
+import {iniciarGL} from '../js/gl.js';import {carregarImagens} from '../js/horse.js';import * as V from '../js/vista.js';import {Race} from '../js/race.js';import {CONTRADAS,PELAGENS} from '../js/data.js';import {mulberry} from '../js/rng.js';
+const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h'),t0=+q.get('t'),c=document.getElementById('c');c.width=W;c.height=H;c.style.width=innerWidth+'px';iniciarGL(c);await carregarImagens(['../img/galope','../img/scosso','../img/chicote','../img/queda','../img/parado'].map(x=>x.slice(7)));V.prepararSprites();
+const n=+(q.get('n')||10),pista=q.get('p')||'campo',l=CONTRADAS.slice(0,n).map((x,i)=>({contrada:x.id,stats:{vel:50,arr:50,fol:50,cur:50,res:50},pos:i}));V.pintar(l.map((x,i)=>({pelagem:Object.keys(PELAGENS)[i%7],cores:CONTRADAS[i].cores,estrela:i%2,meias:i,manta:i==4?'#cf2f2f':0,penacho:i==4?'#ffce4a':0})));
+const r=new Race({pista,voltas:3,corredores:l,rng:mulberry(+(q.get('s')||4)),jogador:-1}),cam=new V.Camera(),f=r.r[+(q.get('f')||4)];const m=V.mundo3(pista);while(r.t<t0){r.step(1/60);cam.seguir(m.T,f,1/60,W,H);}if(!t0)cam.seguir(m.T,f,1/60,W,H);
+const cc={m,race:r,cam,po:[],t:r.t,corda:r.fase==='canape'};V.desenhar(cc,W,H);let a=performance.now();for(let i=0;i<30;i++)V.desenhar(cc,W,H);console.log('ms',(performance.now()-a)/30);document.title='ok';
+</script>

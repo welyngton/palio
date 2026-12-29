@@ -1,0 +1,85 @@
+<body style="margin:0;background:#987"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
+// Pré-renderiza o estábulo e os retratos dos personagens.
+import * as T from 'three';
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping;
+let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+function tex(w, h, f, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = T.SRGBColorSpace; return t; }
+const madeira = (rx, ry, b = 30) => tex(256, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { const l = b + rnd() * 9; g.fillStyle = `hsl(${24 + rnd() * 6},46%,${l}%)`; g.fillRect(i * 32, 0, 32, h); for (let k = 0; k < 46; k++) { g.fillStyle = `hsla(20,50%,${rnd() < .5 ? 10 : 52}%,.16)`; g.fillRect(i * 32 + rnd() * 31, rnd() * h, 1.5, 24 + rnd() * 90); } g.fillStyle = 'rgba(20,8,4,.75)'; g.fillRect(i * 32, 0, 2, h); } }, rx, ry);
+const pedra = (rx, ry) => tex(256, 256, (g, w, h) => { g.fillStyle = '#5c3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -1; x < 9; x++) { g.fillStyle = `hsl(${14 + rnd() * 12},${38 + rnd() * 14}%,${36 + rnd() * 14}%)`; g.fillRect(x * 32 + (y % 2) * 16 + 1.5, y * 16 + 1.5, 29, 13); } }, rx, ry);
+const palha = (rx, ry) => tex(256, 256, (g, w, h) => { g.fillStyle = '#7a4f24'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { g.strokeStyle = `hsl(${36 + rnd() * 10},${55 + rnd() * 20}%,${36 + rnd() * 34}%)`; g.lineWidth = 1.4; const x = rnd() * w, y = rnd() * h, a = rnd() * 6.3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 15, y + Math.sin(a) * 15); g.stroke(); } }, rx, ry);
+const mat = (o) => new T.MeshStandardMaterial({ roughness: .9, ...o });
+const add = (S, geo, m, x, y, z, o = {}) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); if (o.r) q.rotation.set(...o.r); if (o.s) q.scale.set(...o.s); q.castShadow = o.c !== false; q.receiveShadow = true; S.add(q); return q; };
+const Bx = (x, y, z) => new T.BoxGeometry(x, y, z), Sp = (r, n = 24) => new T.SphereGeometry(r, n, n * .75 | 0), Cy = (a, b, h, n = 20) => new T.CylinderGeometry(a, b, h, n);
+
+window.estabulo = (W, H, noite) => {
+  const S = new T.Scene(); S.background = new T.Color(noite ? '#131a38' : '#f6c069');
+  const wood = mat({ map: madeira(1, 1) }), wood2 = mat({ map: madeira(3, 1, 24) }), viga = mat({ color: '#4a2a18' }), tijolo = mat({ map: pedra(4, 2.4) }), feno = mat({ map: palha(1, 1) }), chao = mat({ map: palha(7, 5), color: '#c9a070' }), ferro = mat({ color: '#2a2528', metalness: .6, roughness: .5 });
+  add(S, new T.PlaneGeometry(44, 30), chao, 0, 0, -4, { r: [-Math.PI / 2, 0, 0] });
+  // parede do fundo com arco aberto
+  const sh = new T.Shape(); sh.moveTo(-22, 0); sh.lineTo(22, 0); sh.lineTo(22, 14); sh.lineTo(-22, 14); const hole = new T.Path(); hole.moveTo(1.2, 0); hole.lineTo(1.2, 5.2); hole.absarc(4.4, 5.2, 3.2, Math.PI, 0, true); hole.lineTo(7.6, 0); sh.holes.push(hole);
+  const pg = new T.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); const tj = mat({ map: pedra(.16, .16) }); add(S, pg, tj, 0, 0, -9);
+  for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; add(S, Bx(.95, .75, 1.3), mat({ color: '#c9b28a' }), 4.4 + Math.cos(a) * 3.55, 5.2 + Math.sin(a) * 3.55, -8.4, { r: [0, 0, a] }); }
+  for (const x of [.85, 7.95]) for (let y = .5; y < 5; y += 1) add(S, Bx(.75, .95, 1.3), mat({ color: '#c4ab82' }), x, y, -8.4);
+  // Siena vista pelo arco
+  const lon = (c) => new T.MeshBasicMaterial({ color: c }); const cor = noite ? ['#1d2145', '#252a52', '#30325c'] : ['#c9713f', '#b55a34', '#a34c30'];
+  for (let i = 0; i < 26; i++) { const w = 1.5 + rnd() * 2, h = 2 + rnd() * 3.4; add(S, Bx(w, h, 1), lon(cor[i % 3]), -8 + i * 1.1, h / 2 + (i % 3) * .5, -24 - (i % 3) * 3, { c: false }); if (noite && rnd() < .7) add(S, Bx(.3, .45, .1), lon('#ffcf6a'), -8 + i * 1.1, h * .6, -23.3 + (i % 3) * -3, { c: false }); }
+  add(S, Bx(1.1, 13.5, 1), lon(noite ? '#2c2f58' : '#b0532f'), 6.6, 6.75, -29, { c: false }); add(S, Bx(1.8, 1.9, 1), lon(noite ? '#4a4c78' : '#f0d7a4'), 6.6, 14, -29, { c: false }); add(S, Bx(1, 1.5, 1), lon(noite ? '#4a4c78' : '#e6c892'), 6.6, 15.6, -29, { c: false });
+  if (noite) { add(S, Sp(1.1), lon('#fdf3c8'), 3.3, 10.6, -34, { c: false }); }
+  // teto e vigas
+  for (let i = -3; i <= 3; i++) add(S, Bx(.7, .8, 22), viga, i * 5.4, 11.4, -1); for (const z of [-6, 1]) add(S, Bx(44, .9, .8), viga, 0, 10.7, z); add(S, Bx(44, .3, 24), wood2, 0, 12, -1);
+  for (const x of [-5.2, 11.4]) { add(S, Bx(.8, 11, .8), viga, x, 5.5, -5); add(S, Bx(.5, 3.4, .5), viga, x + 1.2, 9.4, -5, { r: [0, 0, -.75] }); add(S, Bx(.5, 3.4, .5), viga, x - 1.2, 9.4, -5, { r: [0, 0, .75] }); }
+  // baias
+  for (const [x0, x1] of [[-19, -5.4], [11.6, 20]]) { for (let k = 0; k < 3; k++) add(S, Bx(x1 - x0, 1, .25), wood, (x0 + x1) / 2, .7 + k * 1.15, -5); add(S, Bx(x1 - x0, .35, .6), viga, (x0 + x1) / 2, 3.8, -5); }
+  // fardos, balde, barril, ferraduras, sela de carga, lampiões
+  for (const [x, y, z, r] of [[-9.8, .9, -2.6, .1], [-12.8, .9, -2.9, -.1], [-11.3, 2.7, -2.8, .06], [-15, .9, -1, .5], [13, .9, -2.8, -.15], [15.6, .9, -2, .2], [14.2, 2.7, -2.6, 0]]) add(S, Bx(2.7, 1.8, 1.9), feno, x, y, z, { r: [0, r, 0] });
+  for (let i = 0; i < 9; i++) add(S, Sp(1), feno, -15 + rnd() * 6, 4.4, -7.4 + rnd(), { s: [1.4, .7, .8] });
+  add(S, Cy(.75, .55, 1.2), wood, -7, .6, .6); add(S, Cy(.68, .68, .05), mat({ color: '#5b8aa0', roughness: .15 }), -7, 1.12, .6, { c: false });
+  add(S, Cy(1.05, 1.05, 2.4), wood, 10.2, 1.2, -5.8); for (const y of [.5, 1.9]) add(S, new T.TorusGeometry(1.08, .09, 8, 24), ferro, 10.2, y, -5.8, { r: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 4; i++) add(S, new T.TorusGeometry(.42, .11, 8, 18, 4.4), mat({ color: '#8c8480', metalness: .7, roughness: .4 }), -3.6 + i * 1.15, 7.3 - (i % 2) * .2, -7.9, { r: [0, 0, 2.5] }); add(S, Bx(5, .3, .3), viga, -1.9, 7.8, -7.9);
+  for (let i = 0; i < 3; i++) add(S, new T.TorusGeometry(.75, .07, 6, 22), mat({ color: '#6b4226' }), 9.4 + i * 1.5, 6.6, -7.9, { s: [.6, 1.3, 1] });
+  add(S, Cy(.07, .07, 5.6), wood, -5.9, 2.7, -3.9, { r: [.12, 0, .12] }); for (const k of [-1, 0, 1]) add(S, Cy(.04, .03, 1.1), ferro, -6.2 + k * .22, 5.8, -4.3);
+  const lamp = (x, y, z, f) => { add(S, Cy(.3, .35, .75, 8), new T.MeshBasicMaterial({ color: '#ffd98a' }), x, y, z, { c: false }); add(S, Cy(.05, .45, .35, 8), ferro, x, y + .55, z); add(S, Cy(.03, .03, 1.6), ferro, x, y + 1.4, z); const p = new T.PointLight('#ff9d42', f, 26, 1.6); p.position.set(x, y, z + .6); p.castShadow = true; p.shadow.mapSize.set(1024, 1024); p.shadow.bias = -.004; S.add(p); };
+  lamp(-5.2, 7.8, -4.1, noite ? 130 : 45); lamp(11.4, 7.8, -4.1, noite ? 110 : 30);
+  S.add(new T.HemisphereLight(noite ? '#6d7fd0' : '#ffd9a0', noite ? '#2a1a20' : '#5a3018', noite ? .55 : 1.1));
+  const sol = new T.DirectionalLight(noite ? '#7f93e8' : '#ffcf86', noite ? 1.6 : 5.5); sol.position.set(9.5, 15, -26); sol.target.position.set(1, 0, 2); S.add(sol, sol.target); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 1, far: 70 }); sol.shadow.bias = -.002;
+  const fr = new T.DirectionalLight('#ffb870', noite ? .35 : 1); fr.position.set(-8, 9, 14); S.add(fr);
+  // feixe de luz
+  const fx = new T.Mesh(new T.PlaneGeometry(6.4, 17), new T.MeshBasicMaterial({ color: noite ? '#7f93e8' : '#ffd88c', transparent: true, opacity: noite ? .07 : .17, blending: T.AdditiveBlending, depthWrite: false })); fx.position.set(3, 4, -1.6); fx.rotation.set(-1.08, 0, .12); S.add(fx);
+  const cam = new T.PerspectiveCamera(W > H ? 42 : 50, W / H, .1, 200); cam.position.set(W > H ? 1.6 : 2.6, 4.6, 17); cam.lookAt(W > H ? 1.6 : 2.6, 4.7, -5); return render(S, cam, W, H, 1.05);
+};
+function render(S, cam, W, H, exp = 1, fundo = true) { const k = 3; R.toneMappingExposure = exp; R.setPixelRatio(1); R.setSize(W * k, H * k, false); R.setClearColor(0, 0); R.render(S, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, 0, W, H); return reduzir(c, fundo ? 11 : 10); }
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function reduzir(c, n) { const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const x = i / 4 % c.width, y = i / 4 / c.width | 0, b = (B4[(x & 3) + (y & 3) * 4] / 16 - .47) * (255 / n) * .8; for (let k = 0; k < 3; k++) p[i + k] = Math.round((p[i + k] + b) / 255 * n) / n * 255; p[i + 3] = p[i + 3] > 120 ? 255 : 0; } g.putImageData(d, 0, 0); return c.toDataURL('image/png'); }
+
+// ---------- retratos ----------
+const pele = c => mat({ color: c, roughness: .65 });
+function busto(o) {
+  const S = new T.Scene(), G = new T.Group(); S.add(G); const p = pele(o.pele), esc = mat({ color: '#2a1614' }), bo = new T.MeshStandardMaterial({ color: '#fff8ea', roughness: .4 });
+  const a = (geo, m, x, y, z, q) => add(G, geo, m, x, y, z, q), par = f => [-1, 1].forEach(f);
+  // cabeça
+  a(Sp(1, 40), p, 0, 0, 0, { s: [o.larg || .92, 1.12, .98] }); a(Sp(.72, 30), p, 0, -.58, .16, { s: [(o.queixo || .95), .78, .95] });
+  par(s => { a(Sp(.22), p, s * .92 * (o.larg || .92) / .92, -.08, -.02, { s: [.5, 1.1, .8] }); a(Sp(.3), pele(o.rosa || o.pele), s * .46, -.3, .7, { s: [1, .75, .6] }); });
+  par(s => { a(Sp(.19), bo, s * .36, .1, .83, { s: [1.15, .82 * (o.olho || 1), .55], c: false }); a(Sp(.1), mat({ color: o.iris || '#3c2414', roughness: .2 }), s * .36 + (o.olhar || 0), .09, .925, { s: [1, 1.05, .5], c: false }); a(Sp(.035), new T.MeshBasicMaterial({ color: '#fff' }), s * .36 + .04 + (o.olhar || 0), .14, .975, { c: false });
+    a(Sp(.23), p, s * .36, .235, .79, { s: [1.15, .42, .62], r: [0, 0, s * (o.bravo || 0) * .5] }); a(new T.CapsuleGeometry(.055 * (o.sobr || 1), .3, 4, 10), mat({ color: o.cabelo }), s * .37, .37 + (o.bravo ? -.03 : .02), .87, { r: [0, 0, Math.PI / 2 + s * (o.bravo ? .32 : -.16)] }); });
+  a(new T.ConeGeometry(.17 * (o.nariz || 1), .56, 16), p, 0, -.06, .98, { r: [-.32, 0, 0] }); a(Sp(.17 * (o.nariz || 1)), p, 0, -.24, 1.08); 
+  a(new T.TorusGeometry(.24, .045, 8, 20, Math.PI), mat({ color: '#8c3a34' }), 0, o.sorriso ? -.5 : -.68, .82, { r: [.15, 0, o.sorriso ? Math.PI : 0], s: [1, o.sorriso || .35, 1] });
+  if (o.rugas) { par(s => { a(new T.TorusGeometry(.3, .018, 6, 14, 1.3), pele('#a86f52'), s * .34, -.36, .8, { r: [0, 0, s > 0 ? -.6 : 2.4] }); }); for (const y of [.52, .64]) a(new T.TorusGeometry(.6, .016, 6, 16, 1), pele('#b27a5a'), 0, y - .58, .72, { r: [-.3, 0, 1.07] }); }
+  a(Cy(.42, .5, .9), p, 0, -1.35, -.05);
+  // roupa
+  const r = mat({ color: o.roupa }), r2 = mat({ color: o.roupa2 }); a(Sp(1.6, 40), r, 0, -2.75, -.1, { s: [1.22, .92, .72] }); par(s => a(Sp(.72), o.roupaM ? r2 : r, s * 1.6, -2.55, -.1, { s: [1, 1.15, 1] }));
+  o.extra?.({ a, par, r, r2, G, mat, cab: mat({ color: o.cabelo, roughness: 1 }), Sp, Bx, Cy, T, p, esc });
+  G.rotation.y = o.vira ?? -.32; G.rotation.x = .04;
+  S.add(new T.HemisphereLight('#ffe8c8', '#6a3a4a', 1.5)); const k = new T.DirectionalLight('#ffe2b0', 3.4); k.position.set(-3, 4, 5); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.bias = -.003; k.shadow.normalBias = .03; S.add(k); const b = new T.DirectionalLight('#7fa0ff', 2); b.position.set(4, 1.5, -3); S.add(b);
+  return S;
+}
+const gola = q => { for (let i = 0; i < 15; i++) { const t = i / 15 * 6.283; q.a(q.Sp(.23), q.mat({ color: '#f4ecd8' }), Math.cos(t) * .68, -1.42, Math.sin(t) * .55 - .02, { s: [1, .55, 1] }); } };
+const G_ = {
+  nonna: { pele: '#e0a37c', rosa: '#e08a70', cabelo: '#d9d4cf', roupa: '#5a3a56', roupa2: '#8a4a5a', olho: .8, sorriso: .8, rugas: 1, nariz: 1.15, larg: .95, extra: q => { q.a(q.Sp(1.06, 32), q.cab, 0, .22, -.16, { s: [.96, 1.02, .98] }); q.a(q.Sp(.45), q.cab, 0, 1.25, -.35); const l = q.mat({ color: '#a8323c' }); q.a(new q.T.SphereGeometry(1.14, 32, 20, 0, 6.29, 0, 1.75), l, 0, .2, -.2, { s: [1, 1.05, 1.02], r: [-.42, 0, 0] }); q.par(s => q.a(q.Sp(.5), l, s * .72, -1, .1, { s: [.55, 1.3, .7], r: [0, 0, s * .35] })); q.a(q.Sp(.24), l, 0, -1.42, .62); q.a(q.Sp(1.62, 30), q.r2, 0, -2.6, -.16, { s: [1.3, .82, .72] }); } },
+  elia: { pele: '#c98a5e', rosa: '#c97a54', cabelo: '#e8e2d8', roupa: '#d8c8a4', roupa2: '#6b4226', olho: .85, rugas: 1, nariz: 1.35, larg: .97, sobr: 1.8, sorriso: .5, extra: q => { for (let i = 0; i < 26; i++) { const t = (i / 25 - .5) * 2.7; q.a(q.Sp(.24), q.cab, Math.sin(t) * .84, -.72 - Math.cos(t) * .3 - (i % 3) * .08, .28 + Math.cos(t) * .5, { s: [1, 1.5, .8] }); } q.a(q.Sp(.4), q.cab, 0, -1.25, .55, { s: [1, 1.3, .7] }); q.par(s => { q.a(q.Sp(.2), q.cab, s * .2, -.42, .98, { s: [1.4, .55, .6], r: [0, 0, -s * .3] }); q.a(q.Sp(.3), q.cab, s * .92, .12, -.2, { s: [.6, 1.1, 1] }); }); q.a(q.Bx(1.8, 1.9, .5), q.r2, 0, -2.75, 1.05, { r: [-.3, 0, 0] }); q.par(s => q.a(q.Bx(.22, 1.5, .16), q.r2, s * .72, -1.95, .72, { r: [-.6, 0, -s * .1] })); } },
+  vanni: { pele: '#e8b08a', cabelo: '#b8401c', roupa: '#22202c', roupa2: '#c9a03c', bravo: 1, olho: .72, olhar: .05, iris: '#3f6a3a', nariz: 1, larg: .86, queixo: .86, extra: q => { q.a(q.Sp(1.05, 32), q.cab, 0, .24, -.2, { s: [.93, 1, 1] }); q.par(s => { for (let i = 0; i < 6; i++) q.a(q.Sp(.3), q.cab, s * (.86 + Math.sin(i) * .06), .1 - i * .3, -.22, { s: [.8, 1, 1] }); q.a(new q.T.CapsuleGeometry(.07, .3, 4, 8), q.cab, s * .2, -.42, 1, { r: [0, 0, Math.PI / 2 - s * .45] }); q.a(q.Sp(.08), q.cab, s * .4, -.33, .92); }); q.a(q.Sp(.17), q.cab, 0, -1.02, .82, { s: [.7, 1.4, .7] }); const h = q.mat({ color: '#2a2430' }); q.a(q.Cy(1.75, 1.8, .1, 40), h, .05, .66, -.12, { r: [-.16, 0, .14] }); q.a(q.Cy(.78, .95, .85, 30), h, .02, 1.05, -.2, { r: [-.16, 0, .14] }); q.a(q.Cy(.96, .98, .2, 30), q.r2, .05, .8, -.16, { r: [-.16, 0, .14] }); const f = q.mat({ color: '#e8344a' }); for (let i = 0; i < 9; i++) q.a(q.Sp(.26 - i * .012), f, .75 + i * .13, 1 + Math.sin(i * .38) * .75, -.3 - i * .1, { s: [1, 1, .6] }); gola(q); q.par(s => q.a(q.Bx(.1, 1.2, .1), q.r2, s * .3, -2.4, 1.08)); } },
+  cardeal: { pele: '#e6b48e', rosa: '#e09078', cabelo: '#6a5444', roupa: '#b81e30', roupa2: '#d42a3c', olho: .78, sorriso: .4, nariz: 1.25, larg: 1, queixo: 1.08, extra: q => { q.a(q.Sp(1.05, 32), q.cab, 0, .2, -.2, { s: [1, 1, .98] }); q.par(s => q.a(q.Sp(.34), q.cab, s * .95, -.22, -.18, { s: [.7, 1.6, 1] })); q.a(new q.T.SphereGeometry(.92, 32, 14, 0, 6.29, 0, 1.15), q.r2, 0, .52, -.22, { r: [-.12, 0, 0] }); q.a(q.Sp(.09), q.r2, 0, 1.46, -.32); q.a(q.Sp(.2), q.cab, 0, -1.02, .8, { s: [.7, 1.1, .6] }); q.a(q.Sp(1.66, 34), q.r2, 0, -2.5, -.1, { s: [1.3, .78, .76] }); q.a(q.Bx(.75, .5, .14), q.mat({ color: '#f6efe0' }), 0, -1.7, .84, { r: [-.5, 0, 0] }); const o = q.mat({ color: '#f0c04a', metalness: .6, roughness: .3 }); q.a(q.Bx(.1, .6, .08), o, 0, -2.45, 1.16); q.a(q.Bx(.36, .1, .08), o, 0, -2.35, 1.17); for (let i = 0; i < 9; i++) q.par(s => q.a(q.Sp(.05), o, s * (.08 + i * .07), -2.12 + i * .06, 1.12 - i * .02)); } },
+  capitano: { pele: '#cf9468', cabelo: '#2c2024', roupa: '#e6dcc4', roupa2: '#9aa3ad', olho: .9, sobr: 1.5, nariz: 1.15, larg: .95, queixo: 1.02, extra: q => { q.a(q.Sp(1.04, 32), q.cab, 0, .2, -.2, { s: [.98, 1, .98] }); q.par(s => { q.a(q.Sp(.34), q.cab, s * .9, -.3, -.16, { s: [.6, 1.5, 1] }); q.a(new q.T.CapsuleGeometry(.1, .34, 4, 8), q.cab, s * .24, -.42, .98, { r: [0, 0, Math.PI / 2 + s * .3] }); }); q.a(q.Sp(.22), q.cab, 0, -1.05, .8, { s: [.9, 1.4, .7] }); const m = q.mat({ color: '#b9c0c9', metalness: .75, roughness: .32 }); q.a(new q.T.SphereGeometry(1.16, 32, 16, 0, 6.29, 0, 1.5), m, 0, .36, -.16, { s: [.96, 1.04, 1.04] }); q.a(q.Cy(1.32, 1.5, .1, 36), m, 0, .44, -.1, { s: [.88, 1, 1.16], r: [-.06, 0, 0] }); q.a(q.Bx(.08, .5, 2), m, 0, 1.45, -.2, { r: [.0, 0, 0] }); const v = q.mat({ color: '#d02a36' }); for (let i = 0; i < 8; i++) q.a(q.Sp(.27), v, 0, 1.75 - i * i * .03, .55 - i * .27); q.a(q.Sp(1.64, 34), m, 0, -2.8, -.04, { s: [1.12, .95, .76] }); gola(q); } },
+};
+window.retrato = (k) => { const S = busto(G_[k]), c = new T.PerspectiveCamera(26, 1, .1, 50); c.position.set(0, -.35, 10.4); c.lookAt(0, -.62, 0); return render(S, c, 112, 112, 1.05, false); };
+window.lista = Object.keys(G_); document.title = 'ok';
+</script>

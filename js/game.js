@@ -10,7 +10,7 @@ export const semente = n => { R = mulberry(n); };
 export const rng = () => R();
 
 export function novoJogo(idContrada) {
-  const e = { v: 1, contrada: idContrada, dinheiro: 20, fama: 0, cavalos: [], ativo: null, bau: [], mercado: [], semana: 0, prox: 1, venceu: {}, correu: {}, pasto: [], teve: false, viu: {}, tot: { corridas: 0, vitorias: 0, apostas: 0, acertos: 0 } };
+  const e = { v: 2, contrada: idContrada, dinheiro: 20, fama: 0, cavalos: [], ativo: null, bau: [], mercado: [], semana: 0, prox: 1, venceu: {}, correu: {}, pasto: [], teve: false, viu: {}, pareos: 0, tot: { corridas: 0, vitorias: 0, apostas: 0, acertos: 0 } };
   reporMercado(e); return e;
 }
 export function novoCavalo(e, r) {
@@ -36,7 +36,7 @@ export function passarSemana(e, correu) {
   e.semana++;
   for (const c of e.cavalos) if (c.id !== correu) c.saude = Math.min(100, c.saude + 14);
   reporMercado(e);
-  if (e.dinheiro < 5 && !e.cavalos.length) { e.dinheiro = 10; return 'nonna'; }
+  if (e.dinheiro < 5 && !e.cavalos.length) { e.dinheiro = 15; return 'nonna'; }
   if (e.dinheiro < 5) { e.dinheiro = 5; return 'nonna'; }
   return null;
 }
@@ -70,9 +70,9 @@ export const custoBrilho = c => Math.max(4, Math.round(c.preco * .035 * (1 + c.b
 export function brilhar(e, c) { const p = custoBrilho(c); if (c.brilho >= 5 || e.dinheiro < p) return false; e.dinheiro -= p; c.brilho++; return true; }
 export function comprarAcessorio(e, id) { const a = acessorio(id); if (e.bau.includes(id) || e.dinheiro < a.preco) return false; e.dinheiro -= a.preco; e.bau.push(id); const c = ativo(e); if (c) equipar(e, c, id); return true; }
 export function equipar(e, c, id) { const a = acessorio(id); if (c.acess[a.slot] === id) { delete c.acess[a.slot]; return; } for (const o of e.cavalos) if (o.acess[a.slot] === id) delete o.acess[a.slot]; c.acess[a.slot] = id; }
-export function visual(c, idContrada, montado = true) {
-  const cores = contrada(idContrada).cores, m = c.acess?.manta && acessorio(c.acess.manta).cor, p = c.acess?.penacho && acessorio(c.acess.penacho).cor;
-  return { pelagem: c.pelagem, estrela: c.estrela ? 1 : 0, meias: c.meias, fantino: montado ? cores.slice(0, 2) : undefined, manta: m === 'contrada' ? cores[0] : m, penacho: p, cabecada: c.acess?.cabecada ? (c.acess.cabecada === 'c3' ? cores[1] : '#4a2a1c') : undefined, canela: c.acess?.canela ? 1 : 0 };
+export function visual(c, idContrada) {
+  const cores = contrada(idContrada).cores, m = c.acess?.manta && acessorio(c.acess.manta).cor, p = c.acess?.penacho && acessorio(c.acess.penacho).cor, z = c.acess?.fantino;
+  return { pelagem: c.pelagem, estrela: c.estrela ? 1 : 0, meias: c.meias, cores: cores.slice(0, 2), manta: m === 'contrada' ? cores[0] : m, debrum: m === 'contrada' ? cores[1] : undefined, penacho: p, zucchino: z === 'j2' ? '#b9c0c9' : z === 'j1' ? '#6b4226' : undefined, canela: c.acess?.canela ? 1 : 0 };
 }
 
 // ---------- corridas ----------
@@ -109,23 +109,22 @@ export function concluir(e, corrida, res) {
 export function aposentar(e, c) { e.cavalos = e.cavalos.filter(x => x !== c); e.pasto.push({ nome: c.nome, raca: c.raca, vitorias: c.vitorias, corridas: c.corridas, pelagem: c.pelagem }); if (e.ativo === c.id) e.ativo = e.cavalos[0]?.id ?? null; }
 
 // ---------- apostas ----------
-export const TAU = 6.5, FORMAS = ['cansado', 'normal', 'em forma'];
+export const TAU = 5, FORMAS = ['cansado', 'normal', 'em forma'];
 export const LIMITE = e => 50 + Math.round(e.fama * 5);
-export function montarPareo(e) {
-  const ids = shuffle(R, CONTRADAS.map(c => c.id)).slice(0, 6), nomes = shuffle(R, NOMES), base = 24 + R() * 30;
-  const l = ids.map((id, i) => { const a = adversario(id, 0), n = base + (R() - .5) * 17; let s = 0; const forma = R() < .25 ? 0 : R() < .34 ? 2 : 1; K.forEach(k => { a.stats[k] = clamp(n + (R() - .5) * 8, 5, 100); s += a.stats[k] * (k === 'vel' ? 2 : 1); }); a.forca = s / 6; a.nome = nomes[i]; a.forma = forma; a.ef = { vel: (forma - 1) * 6, fol: (forma - 1) * 6 }; return a; });
+// Boatos da praça: revelam a forma do dia, que não entra na cotação.
+const BOATOS = { 2: ['Dormiu bem e comeu melhor. Hoje ele voa.', 'O ferrador trocou as ferraduras ontem. Está uma flecha.', 'Vi o treino da madrugada. Ninguém acompanhou.', 'O fantino apostou nele mesmo. E ele é sovina.'], 1: ['Nem bem nem mal. Cavalo de sempre.', 'Correu semana passada e chegou inteiro.', 'Dizem que é bom. Dizem isso de todos.', 'O dono rezou uma novena. Pode ajudar.'], 0: ['Está mancando da pata de trás, mas o dono jura que é charme.', 'Passou a noite em claro com os sinos.', 'Bebeu água demais. Vai correr como um barril.', 'O fantino brigou com ele hoje cedo.'] };
+export function montarPareo(e, facil) {
+  const ids = shuffle(R, CONTRADAS.map(c => c.id)).slice(0, 4), nomes = shuffle(R, NOMES), base = 26 + R() * 24, bo = { 0: shuffle(R, BOATOS[0]), 1: shuffle(R, BOATOS[1]), 2: shuffle(R, BOATOS[2]) }, formas = facil ? shuffle(R, [2, 1, 0, 1]) : shuffle(R, [2, 1, R() < .5 ? 0 : 1, R() < .5 ? 0 : 1]);
+  const l = ids.map((id, i) => { const a = adversario(id, 0), forma = formas[i], n = base + (facil ? (forma === 2 ? -2 : (R() - .5) * 6) : (R() - .5) * 13); let s = 0; K.forEach(k => { a.stats[k] = clamp(n + (R() - .5) * 6, 5, 100); s += a.stats[k] * (k === 'vel' ? 2 : 1); }); a.forca = s / 6; a.nome = nomes[i]; a.forma = forma; a.boato = bo[forma][i % 4]; a.ef = { vel: (forma - 1) * (facil ? 9 : 6), fol: (forma - 1) * (facil ? 9 : 6), arr: (forma - 1) * 5 }; return a; });
   const w = l.map(a => Math.exp(a.forca / TAU)), soma = w.reduce((a, b) => a + b);
-  l.forEach((a, i) => {
-    const p = .92 * w[i] / soma + .08 / 6; let q = p; // chance de pódio pelo modelo de sorteios sucessivos
-    w.forEach((x, j) => { if (j === i) return; q += x / soma * w[i] / (soma - x); w.forEach((y, k) => { if (k !== i && k !== j) q += x / soma * y / (soma - x) * w[i] / (soma - x - y); }); });
-    a.vencer = Math.max(1.2, Math.round(.95 / p * 10) / 10); a.podio = Math.max(1.1, Math.round(.93 / Math.min(.97, .9 * q + .05) * 10) / 10); a.pos = i;
-  });
+  l.forEach((a, i) => { const p = .88 * w[i] / soma + .12 / 4; a.vencer = Math.max(1.3, Math.round(.95 / p * 10) / 10); a.pos = i; if (facil) a.vencer = forma3(a); });
   const fav = Math.min(...l.map(a => a.vencer)); l.forEach(a => a.favorito = a.vencer === fav); return l;
 }
+const forma3 = a => a.forma === 2 ? 3 : a.forma === 1 ? 2.4 : 2;
 export function apostar(e, v) { v = Math.floor(v); if (v < 1 || v > e.dinheiro || v > LIMITE(e)) return false; e.dinheiro -= v; e.tot.apostas++; return true; }
-export function liquidar(e, ap, ordem) { const i = ordem.indexOf(ap.contrada), ok = ap.tipo === 'vencer' ? i === 0 : i >= 0 && i < 3, g = ok ? Math.max(1, Math.round(ap.valor * ap.odd)) : 0; if (ok) e.tot.acertos++; e.dinheiro += g; return { ok, ganho: g, lugar: i + 1, nonna: passarSemana(e, null) }; }
+export function liquidar(e, ap, ordem) { const i = ordem.indexOf(ap.contrada), ok = i === 0, g = ok ? Math.max(1, Math.round(ap.valor * ap.odd)) : 0; if (ok) e.tot.acertos++; e.dinheiro += g; return { ok, ganho: g, lugar: i + 1, nonna: passarSemana(e, null) }; }
 
 const CH = 'palio1687';
 export const salvar = e => { try { localStorage.setItem(CH, JSON.stringify(e)); } catch { } };
-export const carregar = () => { try { const e = JSON.parse(localStorage.getItem(CH)); return e?.v === 1 ? e : null; } catch { return null; } };
+export const carregar = () => { try { const e = JSON.parse(localStorage.getItem(CH)); return e?.v === 2 ? e : null; } catch { return null; } };
 export const apagar = () => { try { localStorage.removeItem(CH); } catch { } };

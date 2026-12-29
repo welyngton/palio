@@ -3,7 +3,7 @@ import * as G from '../js/game.js'; import { Race } from '../js/race.js'; import
 export function correr(l, c, seed, hab = 1) {
   const r = new Race({ pista: c.pista, voltas: c.voltas, corredores: l, rng: mulberry(seed), jogador: 0 }), T = r.track, p = r.r[0], mot = {}; let fila = [];
   while (r.fase !== 'fim') {
-    const k = T.kappa(p.s + p.v * .7), k0 = T.kappa(p.s); let alvo = k > .0055 ? 32 : 8, gal = !(k > .0065 && p.v > 88 + hab * 10) && !(p.sta < 5);
+    const k = T.kappa(p.s + p.v * .7) * 1.3, k0 = T.kappa(p.s) * 1.3; let alvo = k > .0055 ? 32 : 8, gal = !(k > .0065 && p.v > 88 + hab * 10) && !(p.sta < 5);
     for (const o of r.r) { if (o === p || o.tf !== null) continue; const g = r.gap(p, o); if (g > -10 && g < 60 * hab + 15 && Math.abs(o.d - p.d) < 14 && (o.st !== 'out' || o.downT > 0)) { alvo = o.d + (o.d > 5 ? -20 : 20); if (g < 32 && p.v > o.v) gal = false; } }
     fila.push({ gal, dir: Math.abs(alvo - p.d) < 5 ? (k0 > .006 ? 1 : 0) : Math.sign(alvo - p.d), whip: k < .005 && p.risk < 40 && p.sta > 25 && r.t % 1 < .03 });
     const i = fila.length > 13 ? fila.shift() : { gal: false, dir: 0 }; if (r.fase === 'canape') i.gal = false; r.step(1 / 60, i); for (const e of r.ev) if (e.tipo === 'queda' && e.i === 0) mot[e.x] = (mot[e.x] || 0) + 1; r.ev.length = 0;

@@ -1,0 +1,77 @@
+<body style="margin:0;background:#987"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
+// Pré-renderiza cavalo e fantino em folhas de sprite: R = luz, G = material (x12), A = máscara.
+import * as T from 'three'; import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'; import { mergeVertices } from '/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
+export const ID = { pelo: 1, peloE: 2, peloC: 3, casco: 4, crina: 5, focinho: 6, branco: 7, preto: 8, jaq1: 9, jaq2: 10, calca: 11, pele: 12, elmo: 13, bota: 14, manta: 15, brida: 16, penacho: 17, meia: 18, estrela: 19, mantab: 20 };
+const Rr = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); Rr.outputColorSpace = T.LinearSRGBColorSpace; Rr.toneMapping = T.NoToneMapping;
+const S = new T.Scene(), g = await new GLTFLoader().loadAsync('/Horse.gltf'), root = g.scene; S.add(root); root.updateMatrixWorld(true);
+const hemi = new T.HemisphereLight('#fff', '#555', 1.5), key = new T.DirectionalLight('#fff', 2.3), rim = new T.DirectionalLight('#fff', .8); S.add(hemi, key, key.target, rim, rim.target);
+const mapa = { Main: 1, Main_Dark: 2, Main_Light: 3, Hooves: 4, Hair: 5, Muzzle: 6, Eye_White: 7, Eye_Black: 8 }, pares = [];
+const HM = 4.81273;
+const idCavalo = () => { const m = new T.MeshBasicMaterial({ vertexColors: true }); m.onBeforeCompile = q => { q.vertexShader = 'attribute vec3 repouso; varying vec3 vR;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = repouso;'); q.fragmentShader = 'varying vec3 vR;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ float id = floor(vColor.g * 255. / 12. + .5); vec3 n = vR / ${HM}; if (id < 3.5) { if (n.y > .55 && n.y < .82 && n.z > -.37 && n.z < .12) id = (n.y < .575 || n.z < -.345 || n.z > .095) ? 20. : 15.; else if (n.y < .19) id = 18.; else if (n.y > .8 && n.z > .52 && abs(n.x) < .022) id = 19.; } diffuseColor.rgb = vec3(0., id * 12. / 255., 0.);`); }; return m; };
+const luz = () => new T.MeshLambertMaterial({ color: '#fff' }), idm = () => new T.MeshBasicMaterial({ vertexColors: true });
+const meshes = []; root.traverse(o => o.isSkinnedMesh && meshes.push(o));
+const box = new T.Box3().setFromObject(root), H = box.max.y;
+for (const m of meshes) {
+  const nome = m.material.name; let geo = m.geometry; geo.deleteAttribute('uv'); geo.deleteAttribute('normal'); for (const k of Object.keys(geo.attributes)) if (k.startsWith('color')) geo.deleteAttribute(k);
+  geo = mergeVertices(geo, 1e-3); geo.computeVertexNormals();
+  // posição de repouso no mundo por vértice
+  const p = geo.attributes.position, w = []; const v = new T.Vector3(); m.geometry = geo; m.skeleton.update();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); w.push(v.clone()); }
+  const idx = geo.index.array, un = geo.toNonIndexed(), cor = new Float32Array(un.attributes.position.count * 3);
+  for (let f = 0; f < idx.length; f += 3) { let id = mapa[nome] || 1;
+    for (let k = 0; k < 3; k++) cor[(f + k) * 3 + 1] = id * 12 / 255; }
+  un.setAttribute('color', new T.BufferAttribute(cor, 3)); const rp = new Float32Array(idx.length * 3); idx.forEach((j, i) => w[j].toArray(rp, i * 3)); un.setAttribute('repouso', new T.BufferAttribute(rp, 3)); m.geometry = un; m.frustumCulled = false; pares.push([m, luz(), idCavalo()]);
+}
+window.info = { H, min: box.min, max: box.max };
+const osso = n => root.getObjectByName(n) || root.getObjectByName(n.replace('.', ''));
+// ---- fantino ----
+const F = new T.Group(); S.add(F); const u = H / 100;
+function peca(geo, id, pai = F) { const n = geo.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c[i * 3 + 1] = id * 12 / 255; geo.setAttribute('color', new T.BufferAttribute(c, 3)); const m = new T.Mesh(geo, luz()); pai.add(m); pares.push([m, m.material, idm()]); return m; }
+const V = (x, y, z) => new T.Vector3(x * u, y * u, z * u);
+function osso2(a, b, ra, rb, id, pai = F) { const d = b.clone().sub(a), m = peca(new T.CylinderGeometry(rb * u, ra * u, d.length(), 14), id, pai); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); for (const [q, r] of [[a, ra], [b, rb]]) { const s = peca(new T.SphereGeometry(r * u, 14, 10), id, pai); s.position.copy(q); } return m; }
+const esf = (p, r, id, sx = 1, sy = 1, sz = 1, pai = F) => { const s = peca(new T.SphereGeometry(r * u, 18, 14), id, pai); s.position.copy(p); s.scale.set(sx, sy, sz); return s; };
+// quadril em (0,0,0), apoiado no lombo
+osso2(V(0, 4, -3), V(0, 22, 7), 7.2, 8, ID.jaq1); osso2(V(0, 22, 7), V(0, 29, 11), 8, 6.4, ID.jaq1);
+esf(V(4.6, 14, 2), 6.4, ID.jaq2, .8, 1.7, 1); esf(V(0, 3, -3), 8, ID.calca, 1.05, .8, 1);
+for (const s of [1, -1]) { osso2(V(s * 6, 2, -1), V(s * 14.5, -8, 13), 5.6, 4.5, ID.calca); osso2(V(s * 14.5, -8, 13), V(s * 14, -26, 1), 4.2, 3, ID.bota); osso2(V(s * 14, -27, 0), V(s * 15, -29, 8), 2.8, 2.2, ID.bota); }
+const bE = new T.Group(), bN = new T.Group(), bU = new T.Group(), bD = new T.Group(); F.add(bE, bN, bU, bD);
+const braco = (gr, s, c, m, id) => { osso2(V(s * 8, 27, 10), V(...c), 4, 3.3, id, gr); osso2(V(...c), V(...m), 3.2, 2.5, id, gr); esf(V(...m), 2.9, ID.pele, 1, 1, 1, gr); };
+braco(bE, 1, [11, 16, 17], [4, 12, 29], ID.jaq2); braco(bN, -1, [-11, 16, 17], [-4, 12, 29], ID.jaq1);
+braco(bU, -1, [-17, 33, 6], [-20, 46, 3], ID.jaq1); osso2(V(-20, 46, 3), V(-15, 60, -20), 1.3, .8, ID.preto, bU);
+braco(bD, -1, [-17, 20, 2], [-18, 12, -11], ID.jaq1); osso2(V(-18, 12, -11), V(-13, 2, -34), 1.3, .8, ID.preto, bD);
+esf(V(0, 38, 17), 6.2, ID.pele, .92, 1.1, 1); osso2(V(0, 30, 12), V(0, 35, 15), 3.4, 3.2, ID.pele); esf(V(0, 41, 16), 7.2, ID.elmo, .98, .82, 1.08); esf(V(0, 40.4, 20.5), 5.4, ID.jaq2, .9, .3, 1);
+// brida, rédeas e penacho presos à cabeça
+const cab = osso('Head'), pes = osso('Neck2'), HB = new T.Group(); S.add(HB);
+const pen = [], P = []; for (let i = 0; i < 7; i++) { const s = peca(new T.SphereGeometry((2.6 + Math.sin(i / 6 * Math.PI) * 1.8) * u, 10, 8), ID.penacho, S); P.push(s); }
+const mix = new T.AnimationMixer(root); const clip = n => g.animations.find(a => a.name === n);
+const quad = new T.Quaternion(), bp = new T.Vector3(), t1 = osso('Torso2'), t2 = osso('Torso');
+let baseY = null;
+function pose(nome, f, o = {}) {
+  mix.stopAllAction(); const c = clip(nome); mix.clipAction(c).play(); mix.setTime(Math.min(c.duration * .9999, c.duration * f)); root.updateMatrixWorld(true);
+  // ponto do lombo pela pele
+  const m = meshes[0]; let hi = -1e9; const v = new T.Vector3(), al = new T.Vector3();
+  for (const mm of meshes) { const pp = mm.geometry.attributes.position; for (let i = 0; i < pp.count; i += 3) { v.fromBufferAttribute(pp, i); mm.applyBoneTransform(i, v); v.applyMatrix4(mm.matrixWorld); if (Math.abs(v.x) < .06 * H && v.z > -.17 * H && v.z < .06 * H && v.y > hi) hi = v.y; } }
+  F.visible = !!o.fantino; F.position.set(0, hi + 2.2 * u, -.06 * H); F.rotation.set(o.incl ?? .42, 0, 0);
+  bN.visible = !o.braco; bU.visible = o.braco === 1; bD.visible = o.braco === 2;
+  const h0 = new T.Vector3(), h1 = new T.Vector3(); (osso('Ear1.L') || cab).getWorldPosition(h0); (osso('Ear1.R') || cab).getWorldPosition(h1); h0.add(h1).multiplyScalar(.5);
+  P.forEach((s, i) => { s.visible = !o.semPenacho; s.position.set(0, h0.y + (1 + i * 2.7) * u, h0.z - (i * i * .42 - 1) * u); });
+}
+const cam = new T.PerspectiveCamera(20, 1, .1, 500);
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); const rc = document.createElement('canvas');
+function quadro(W, HH, yaw, elev, alt, olho, SS = 3) { // yaw 0 = visto por trás
+  Rr.setSize(W * SS, HH * SS, false); const d = 9 * H; cam.fov = 2 * Math.atan(alt * H / 2 / d) * 180 / Math.PI; cam.aspect = W / HH; const c = new T.Vector3(0, olho * H, 0);
+  cam.position.set(Math.sin(yaw) * Math.cos(elev) * d, c.y + Math.sin(elev) * d, -Math.cos(yaw) * Math.cos(elev) * d); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const dir = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(cam.quaternion); key.position.copy(dir(-.75, 1, .55)); rim.position.copy(dir(.9, .35, -.7));
+  const ler = q => { pares.forEach(p => p[0].material = p[q]); Rr.setClearColor(0, 0); Rr.render(S, cam); const gl = Rr.getContext(), b = new Uint8Array(W * SS * HH * SS * 4); gl.readPixels(0, 0, W * SS, HH * SS, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+  const L = ler(1), I = ler(2), out = new ImageData(W, HH);
+  for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const cnt = {}, som = {}; let a = 0; for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) { const k = (((HH - 1 - y) * SS + j) * W * SS + x * SS + i) * 4; if (I[k + 3] < 128) continue; a++; const id = Math.round(I[k + 1] / 12); cnt[id] = (cnt[id] || 0) + 1; som[id] = (som[id] || 0) + L[k]; } if (a < SS * SS * .42) continue; let b = 0; for (const id in cnt) if (!b || cnt[id] > cnt[b]) b = id; const k = (y * W + x) * 4; out.data[k] = Math.round(som[b] / cnt[b] / 255 * 15) * 17; out.data[k + 1] = b * 12; out.data[k + 2] = 0; out.data[k + 3] = 255; }
+  return out;
+}
+window.folha = async (nome, W, HH, cols, itens, { alt = 1.75, olho = .56, elev = .3 } = {}) => {
+  const lin = Math.ceil(itens.length / cols); cv.width = W * cols; cv.height = HH * lin; cx.clearRect(0, 0, cv.width, cv.height);
+  itens.forEach((it, i) => { pose(it.anim, it.f, it); cx.putImageData(quadro(W, HH, it.yaw * Math.PI / 180, it.elev ?? elev, alt, olho), i % cols * W, Math.floor(i / cols) * HH); });
+  return cv.toDataURL('image/png');
+};
+document.title = 'ok';
+</script>
