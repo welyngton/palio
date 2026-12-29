@@ -1,0 +1,12 @@
+<body style="background:#777;margin:0"><script type="module">
+import {render,DIRS} from '../js/horse.js';import {escudo} from '../js/emblem.js';import {CONTRADAS,PELAGENS} from '../js/data.js';import {mundo} from '../js/world.js';import {desenharCena} from '../js/scene.js';
+const q=new URLSearchParams(location.search).get('v');const c=document.createElement('canvas');document.body.append(c);const g=c.getContext('2d');
+if(q==='h'){c.width=480;c.height=300;c.style.cssText='width:1440px;image-rendering:pixelated';g.fillStyle='#dcb070';g.fillRect(0,0,480,300);
+for(let i=0;i<8;i++)g.drawImage(render({pelagem:Object.keys(PELAGENS)[i%7],fantino:CONTRADAS[i].cores},i*3,i),i*58,0);
+for(let i=0;i<8;i++)g.drawImage(render({pelagem:'baio',fantino:['#cf2f2f','#f2c230'],manta:'#2450b8',penacho:'#ffd24a',cabecada:'#cf2f2f'},0,i),i*58,50);
+CONTRADAS.forEach((x,i)=>g.drawImage(escudo(x.id),i*27+4,104));
+g.drawImage(render({pelagem:'alazao',pose:'caido'},0,0),0,130);g.drawImage(render({pelagem:'tordilho',pose:'parado',manta:'#cf2f2f'},1,0,3),60,140);g.drawImage(render({pelagem:'morcillo',fantino:['#2f8f3e','#f2c230']},22,3,3),250,140);}
+else if(q==='c'){const W=+new URLSearchParams(location.search).get('w'),H=+new URLSearchParams(location.search).get('h');c.width=W;c.height=H;c.style.cssText=`width:${W*3}px;image-rendering:pixelated`;desenharCena(g,W,H,0,{pelagem:'alazao',pose:'parado',manta:'#cf2f2f',estrela:1});}
+else{const m=mundo(q);c.width=m.W;c.height=m.H;g.drawImage(m.cv,0,0);}
+document.title='ok';
+</script>
