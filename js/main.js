@@ -237,7 +237,7 @@ function desenharCorrida(dt) {
     if (x.inv > 0 && x.quedas && Math.floor(c.t * 14) % 2) continue;
     const s = sprite(o, dirDe(it.a), chao ? 0 : x.v < 6 ? Math.floor(c.t * 2 + x.i) % 8 : Math.floor(x.fase * 1.35) % 8); g.drawImage(s, cx - 27, cy - 31);
     if (x.whipT > 0 && !x.scosso && !chao) { const t = x.whipT / .32, ca = Math.cos(it.a), sa = Math.sin(it.a) * EL; g.strokeStyle = '#2a1420'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + ca * 2, cy - 17 + sa * 2); g.lineTo(cx - ca * 11, cy - 11 - sa * 11 - t * 14); g.stroke(); }
-    if (x === f) { const b = Math.round(Math.sin(c.t * 8) * 1.5); g.fillStyle = '#2a1420'; for (let i = 0; i < 7; i++) g.fillRect(cx - 7 + i, cy - 47 + b + i, 14 - i * 2, 1 + (i < 1)); g.fillStyle = '#ffce4a'; for (let i = 0; i < 5; i++) g.fillRect(cx - 5 + i, cy - 46 + b + i, 10 - i * 2, 1); }
+    if (x === f) { const b = Math.round(Math.sin(c.t * 8) * 1.5); g.fillStyle = '#2a1420'; for (let i = 0; i < 7; i++) g.fillRect(cx - 7 + i, cy - 40 + b + i, 14 - i * 2, 1 + (i < 1)); g.fillStyle = '#ffce4a'; for (let i = 0; i < 5; i++) g.fillRect(cx - 5 + i, cy - 39 + b + i, 10 - i * 2, 1); }
     else if (chao) { g.fillStyle = '#ffce4a'; for (let i = 0; i < 3; i++) { const a = c.t * 5 + i * 2.1; g.fillRect(Math.round(cx + Math.cos(a) * 10), Math.round(cy - 14 + Math.sin(a) * 4), 2, 2); } }
   }
   for (const p of c.po) if (!p.fant) { g.globalAlpha = Math.min(.75, p.t * 1.6); g.fillStyle = T.tipo === 'campo' ? '#f0d29a' : '#e2c398'; const z = Math.round(p.r + (1 - p.t) * 2); g.fillRect(Math.round(p.x + ox - z / 2), Math.round(p.y + oy - z / 2), z, z); } g.globalAlpha = 1;
