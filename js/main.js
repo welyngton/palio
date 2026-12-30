@@ -42,7 +42,7 @@ function cenario(f, cav) { // 'dia' e 'noite' são o estábulo; o resto é a pis
 function ensaio(tipo, vivo = false) {
   const m = V.mundo3(tipo), ids = CONTRADAS.map(c => c.id).sort(() => Math.random() - .5).slice(0, tipo === 'campo' ? 10 : 7), l = ids.map((id, i) => ({ contrada: id, pos: i, stats: { vel: 55, arr: 55, fol: 70, cur: 60, res: 60 } })), PEL = ['baio', 'alazao', 'morcillo', 'tordilho', 'castanho', 'palomino'];
   const race = new Race({ pista: tipo, voltas: 9, corredores: l, rng: Math.random, jogador: -1 }); race.tSolta = .5;
-  return { tipo, vivo, m, race, l, vis: ids.map((id, i) => ({ pelagem: PEL[i % 6], cores: contrada(id).cores.slice(0, 2), estrela: i % 2, meias: i % 4 })), cam: new V.Camera(), po: [], t: 0, foco: 4 };
+  return { tipo, vivo, m, race, l, vis: ids.map((id, i) => ({ pelagem: PEL[i % 6], cores: contrada(id).cores, estrela: i % 2, meias: i % 4 })), cam: new V.Camera(), po: [], t: 0, foco: 4 };
 }
 function pagina(nome, corpo, pe = '', semCab = false) {
   const troca = tela_ !== nome; tela_ = nome; const rolagem = troca ? 0 : ui.querySelector('.corpo')?.scrollTop || 0; hud.hidden = true;
@@ -70,7 +70,7 @@ function proxima() {
   if (!dial) return; if (dial.n < dial.txt?.length) { dial.n = dial.txt.length; return escrever(); }
   if (++dial.i >= dial.c.f.length) return fimCena();
   const [q, t] = dial.c.f[dial.i]; dial.txt = troca(t); dial.n = 0; dial.q = q; const dir = q === 'vanni' || q === 'cardeal' || q === 'capitano';
-  falaEl.innerHTML = `<button class="btn p pula">Pular</button>${q === 'narra' ? '' : `<img class="rosto ${dir ? 'dir' : ''}" src="img/r-${q}.png" alt="">`}<div class="cxf">${q === 'narra' ? '' : `<div class="nome">${troca(GENTE[q])}</div>`}<div class="tx" aria-live="polite"></div><div class="mais"></div></div>`; escrever();
+  falaEl.innerHTML = `<button class="btn p pula">Pular</button>${q === 'narra' || q === 'eu' ? '' : `<img class="rosto ${dir ? 'dir' : ''}" src="img/r-${q}.png" alt="">`}<div class="cxf">${q === 'narra' ? '' : `<div class="nome">${troca(GENTE[q])}</div>`}<div class="tx" aria-live="polite"></div><div class="mais"></div></div>`; escrever();
 }
 function escrever() { const e = falaEl.querySelector('.tx'); if (e) { const n = Math.floor(dial.n); e.innerHTML = esp(dial.txt.slice(0, n)) + `<span style="opacity:0">${esp(dial.txt.slice(n))}</span>`; falaEl.querySelector('.mais').hidden = n < dial.txt.length; } }
 function fimCena() { const f = dial.fim; dial = null; falaEl.hidden = true; falaEl.innerHTML = ''; f(); }
@@ -93,7 +93,7 @@ const depoisTreino = () => cena('treinou', hub);
 
 function objetivo() {
   if (!est.teve) return 'Compre o seu <b>primeiro cavalo</b> no mercado.';
-  if (G.precisaForja(est)) return est.cavalos.length ? est.dinheiro < 4 ? 'Falta dinheiro para a inscrição. Ajude o seu pai na <b>forja</b>.' : 'Seu cavalo precisa descansar. Enquanto isso, ajude o seu pai na <b>forja</b>.' : 'Você ficou sem cavalo. Trabalhe na <b>forja</b> e junte para outro.';
+  if (G.precisaForja(est)) return est.cavalos.length ? est.dinheiro < 4 ? 'Falta dinheiro para a inscrição. Ajude o Nono na <b>ferraria</b>.' : 'Seu cavalo precisa descansar. Enquanto isso, ajude o Nono na <b>ferraria</b>.' : 'Você ficou sem cavalo. Trabalhe na <b>ferraria</b> e junte para outro.';
   if (!est.cavalos.length) return 'Seu estábulo está vazio. Compre outro cavalo no mercado.';
   const p = CORRIDAS.find(c => !est.venceu[c.id]);
   if (!p) return 'Você é uma <b>lenda de Siena</b>. Defenda seu nome quantas vezes quiser.';
@@ -102,7 +102,7 @@ function objetivo() {
 }
 function hub() {
   A.musica('menu'); A.publico(0); const c = G.ativo(est);
-  pagina('hub', `<p class="obj">${objetivo()}</p>${c ? `<div><h3>${c.nome}</h3><small>${raca(c.raca).nome}, saúde ${c.saude}%</small></div>` : ''}<div class="menu">${c ? bi('corridas', 'correr', 'Correr', 'ouro largo') : est.dinheiro >= est.mercado[0].preco ? bi('mercado', 'mercado', 'Comprar cavalo', 'ouro largo') : ''}${G.precisaForja(est) ? bi('forja', 'loja', `Forja, +${G.SOLDO} scudi`, c ? '' : 'ouro largo') : ''}${c ? bi('apostas', 'apostar', est.apostou ? 'Já apostou' : 'Apostar', '', '', !G.podeApostar(est) || est.dinheiro < 1) : ''}${c || est.dinheiro < est.mercado[0].preco ? bi('mercado', 'mercado', 'Mercado') : ''}${bi('estabulo', 'estabulo', 'Estábulo', '', '', !est.cavalos.length && !est.pasto.length)}${bi('loja', 'loja', 'Acessórios', '', '', !est.teve)}${bi('ajuda', 'ajuda', 'Regras')}${bi('mudo', 'som', A.mudo ? 'Ligar som' : 'Desligar som')}</div>`);
+  pagina('hub', `<p class="obj">${objetivo()}</p>${c ? `<div><h3>${c.nome}</h3><small>${raca(c.raca).nome}, saúde ${c.saude}%</small></div>` : ''}<div class="menu">${c ? bi('corridas', 'correr', 'Correr', 'ouro largo') : est.dinheiro >= est.mercado[0].preco ? bi('mercado', 'mercado', 'Comprar cavalo', 'ouro largo') : ''}${G.precisaForja(est) ? bi('forja', 'loja', `Ferraria, +${G.SOLDO} scudi`, c ? '' : 'ouro largo') : ''}${c ? bi('apostas', 'apostar', est.apostou ? 'Já apostou' : 'Apostar', '', '', !G.podeApostar(est) || est.dinheiro < 1) : ''}${c || est.dinheiro < est.mercado[0].preco ? bi('mercado', 'mercado', 'Mercado') : ''}${bi('estabulo', 'estabulo', 'Estábulo', '', '', !est.cavalos.length && !est.pasto.length)}${bi('loja', 'loja', 'Acessórios', '', '', !est.teve)}${bi('ajuda', 'ajuda', 'Regras')}${bi('mudo', 'som', A.mudo ? 'Ligar som' : 'Desligar som')}</div>`);
 }
 acoes.hub = () => { fechar(); hub(); }; acoes.mudo = () => { A.alternarMudo(); hub(); };
 acoes.forja = () => { if (!G.trabalhar(est)) return A.som('nao'); A.som('moeda'); salvar(); hub(); };
@@ -141,7 +141,7 @@ acoes.equipar = v => { G.equipar(est, G.ativo(est), v); salvar(); acoes.loja(); 
 
 acoes.corridas = () => {
   const c = G.ativo(est);
-  pagina('corridas', `<h2>Correr</h2>${c.saude < G.MIN_SAUDE ? `<p class="obj">${c.nome} está ferido demais para correr. Chame o ferrador ou trabalhe uns dias na forja.</p>` : c.saude < 60 ? `<p class="obj">${c.nome} está com ${c.saude}% de saúde. Outra queda pode ser grave.</p>` : ''}<div class="grade">${CORRIDAS.map(r => { const ok = G.liberada(est, r); return `<article class="cart ${ok ? '' : 'lock'}"><h3>${r.palio && est.correu[r.id] ? r.nome + ', edição extraordinária' : r.nome}</h3><small>${r.palio && est.correu[r.id] ? 'Piazza del Campo' : r.local}. ${r.texto}</small><small>${r.voltas} ${r.voltas === 1 ? 'volta' : 'voltas'}, ${r.n} cavalos. Prêmio de ${din(r.premio[0])}${r.taxa ? `, inscrição de ${r.taxa}` : ''}.</small><div class="linha"><span class="x"><small>${est.venceu[r.id] ? `Vencida ${est.venceu[r.id]} ${est.venceu[r.id] === 1 ? 'vez' : 'vezes'}` : ok ? '' : r.depois && !est.venceu[r.depois] ? 'Vença antes o Palio de Provenzano' : `Pede ${r.fama} de fama`}</small></span>${ok ? bt('largada', 'Inscrever', 'ouro p', r.id, est.dinheiro < r.taxa || c.saude < G.MIN_SAUDE) : ''}</div></article>`; }).join('')}</div>`, voltar);
+  pagina('corridas', `<h2>Correr</h2>${c.saude < G.MIN_SAUDE ? `<p class="obj">${c.nome} está ferido demais para correr. Chame o ferrador ou trabalhe uns dias na ferraria.</p>` : c.saude < 60 ? `<p class="obj">${c.nome} está com ${c.saude}% de saúde. Outra queda pode ser grave.</p>` : ''}<div class="grade">${CORRIDAS.map(r => { const ok = G.liberada(est, r); return `<article class="cart ${ok ? '' : 'lock'}"><h3>${r.palio && est.correu[r.id] ? r.nome + ', edição extraordinária' : r.nome}</h3><small>${r.palio && est.correu[r.id] ? 'Piazza del Campo' : r.local}. ${r.texto}</small><small>${r.voltas} ${r.voltas === 1 ? 'volta' : 'voltas'}, ${r.n} cavalos. Prêmio de ${din(r.premio[0])}${r.taxa ? `, inscrição de ${r.taxa}` : ''}.</small><div class="linha"><span class="x"><small>${est.venceu[r.id] ? `Vencida ${est.venceu[r.id]} ${est.venceu[r.id] === 1 ? 'vez' : 'vezes'}` : ok ? '' : r.depois && !est.venceu[r.depois] ? 'Vença antes o Palio de Provenzano' : `Pede ${r.fama} de fama`}</small></span>${ok ? bt('largada', 'Inscrever', 'ouro p', r.id, est.dinheiro < r.taxa || c.saude < G.MIN_SAUDE) : ''}</div></article>`; }).join('')}</div>`, voltar);
 };
 acoes.ajuda = () => pagina('ajuda', `<h2>Regras do Palio</h2><article class="cart"><h3>Como correr</h3><table><tr><td>Galopar</td><td>Seta para cima ou W</td></tr><tr><td>Direita, para dentro</td><td>Seta direita ou D</td></tr><tr><td>Esquerda, para fora</td><td>Seta esquerda ou A</td></tr><tr><td>Chicote</td><td>Espaço</td></tr><tr><td>Pausa</td><td>P ou Esc</td></tr></table><p>No celular e no tablet, o polegar esquerdo segura as rédeas e o direito galopa. Escorregue o polegar direito até o chicote sem perder o galope.</p></article>
 <article class="cart"><p>Solte o galope antes de San Martino e do Casato: as setas verdes ficam vermelhas quando você está rápido demais. Rápido demais, a curva joga você contra o muro.</p><p>Encostou, os cavalos se desequilibram. Se não separar na hora, os dois caem, e toda queda machuca. Dois ferimentos graves podem aposentar o cavalo.</p><p>Cada chicotada dá velocidade e sobe o risco. Com o risco alto, o cavalo se machuca sozinho e as quedas pioram.</p><p>Sem galopar, ele recupera o fôlego.</p></article>
@@ -197,7 +197,7 @@ const zerar = () => { for (const k in tecla) tecla[k] = 0; dedos.clear(); whipPe
 addEventListener('blur', zerar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (corr && !corr.pausa) pausar(); A.suspender(true); } else A.suspender(false); });
 $('#pausa').addEventListener('click', () => pausar());
-function pausar() { if (!corr || corr.fim) return; if (corr.pausa) return acoes.seguir(); corr.pausa = true; zerar(); const t = corr.treino, j = corr.jogador >= 0; caixa('Pausa', t ? '<p>Seu pai espera.</p>' : j ? '<p>Desistir conta como último lugar.</p>' : '<p>Sua aposta continua valendo.</p>', (t ? bt('pularTreino', 'Pular treino') : j ? bt('desistir', 'Desistir') : bt('pular', 'Ver resultado')) + bt('mudoC', A.mudo ? 'Ligar som' : 'Desligar som') + bt('seguir', 'Continuar', 'ouro')); }
+function pausar() { if (!corr || corr.fim) return; if (corr.pausa) return acoes.seguir(); corr.pausa = true; zerar(); const t = corr.treino, j = corr.jogador >= 0; caixa('Pausa', t ? '<p>O Nono espera.</p>' : j ? '<p>Desistir conta como último lugar.</p>' : '<p>Sua aposta continua valendo.</p>', (t ? bt('pularTreino', 'Pular treino') : j ? bt('desistir', 'Desistir') : bt('pular', 'Ver resultado')) + bt('mudoC', A.mudo ? 'Ligar som' : 'Desligar som') + bt('seguir', 'Continuar', 'ouro')); }
 acoes.mudoC = (v, b) => { b.textContent = A.alternarMudo() ? 'Ligar som' : 'Desligar som'; };
 acoes.seguir = () => { fechar(); if (corr) corr.pausa = false; };
 acoes.pularTreino = () => { fechar(); terminar(); };
@@ -245,7 +245,7 @@ const vibrar = n => { try { navigator.vibrate?.(n); } catch { } };
 function poeira(c, r, f = 1) { const q = c.m.T.pos(r.s - 9, r.d); c.po.push({ x: q.x + (Math.random() - .5) * 8 * f, y: 1 + Math.random() * 2, z: q.y + (Math.random() - .5) * 8 * f, vx: (Math.random() - .5) * 14 * f, vy: 7 + Math.random() * 12 * f, vz: (Math.random() - .5) * 14 * f, t: .3 + Math.random() * .4 * f, r: 1.6 + Math.random() * 2.6 * f, k: 0 }); }
 function mexerPoeira(c, dt) { if (c.race.fase !== 'canape') for (const x of c.race.r) if (x.st === 'run' && x.v > 55 && Math.random() < dt * 13) poeira(c, x, .8); for (const q of c.po) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= 14 * dt; q.r += 5 * dt; } c.po = c.po.filter(q => q.t > 0); }
 
-function guiarTreino(p, inp, dt) { // mastro Elia ensina um comando por vez
+function guiarTreino(p, inp, dt) { // o Nono ensina um comando por vez
   const c = corr, L = c.m.T, cv = c.curva; p.hurt = 0; if (inp.dir) c.usoR += dt; if (p.v < 30 && c.passo > 0 && p.st === 'run') c.parado = (c.parado || 0) + dt; else c.parado = 0;
   const diz = t => { if (c.aviso !== t && (c.avT <= 0 || c.avT > 9)) avisar(t, 99); }; if (p.tf !== null) return;
   if (c.passo === 0) { diz('Segure GALOPE para sair'); if (p.v > 62) { c.passo = 1; c.usoR = 0; c.avT = 0; } }
@@ -313,7 +313,7 @@ function desenharDemo(dt) {
 }
 function desenharEstabulo(t) {
   const w = visto.w, alto = tela_ === 'fala' && visto.h > visto.w, h = alto ? Math.round(visto.h * .8) : visto.h; if (w < 8 || h < 8) return; g.fillStyle = '#1d0f1c'; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
-  const b = img[(fundo === 'noite' ? 'noite' : 'estabulo') + (w > h * 1.15 ? '-h' : '-v')], k = Math.max(1, w / b.width, h / b.height), bw = Math.round(b.width * k), bh = Math.round(b.height * k); g.drawImage(b, Math.round((w - bw) / 2), Math.round((h - bh) * (h < bh ? .62 : 1)), bw, bh);
+  const b = img[(fundo === 'noite' ? 'noite' : 'estabulo') + (w > h * 1.15 ? '-h' : '-v')], k = Math.max(1, w / b.width, h / b.height), bw = Math.round(b.width * k), bh = Math.round(b.height * k); g.drawImage(b, Math.round(b.width < 400 ? Math.max(w - bw, Math.min(0, w / 2 - bw * .61)) : (w - bw) / 2), Math.round((h - bh) * (h < bh ? .62 : 1)), bw, bh);
   if (cavCena) { const s = quadro2D('retrato', Math.floor(t * 8) % 12, G.visual(cavCena, est.contrada)), z = Math.max(.5, Math.min(1.5, w / 236, h / (tela_ === 'fala' ? 330 : 214))), sw = Math.round(256 * z), sh = Math.round(224 * z), y = tela_ === 'fala' ? h * (alto ? .88 : .86) - sh : Math.min(h * .93, h / 2 + sh * .62) - sh; g.drawImage(s, Math.round((w - sw) / 2), Math.round(Math.max(h < 230 ? h - sh : 0, y)), sw, sh); }
   g.restore();
 }

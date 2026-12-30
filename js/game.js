@@ -3,7 +3,7 @@ import { CONTRADAS, contrada, RACAS, raca, PELAGENS, NOMES, FANTINI, CORRIDAS, A
 import { mulberry, pick, shuffle, clamp } from './rng.js';
 import { GRAVE, MODERADO } from './race.js';
 
-const K = STATS.map(s => s.k), PEL = Object.keys(PELAGENS);
+const K = STATS.map(s => s.k), PEL = Object.keys(PELAGENS), PEL_PALIO = ['baio', 'baio', 'castanho', 'castanho', 'castanho', 'morcillo', 'alazao', 'tordilho'];
 export const MAX_CAVALOS = 4, MIN_SAUDE = 25;
 let R = mulberry((Date.now() ^ 0x1687) >>> 0);
 export const semente = n => { R = mulberry(n); };
@@ -41,7 +41,7 @@ export function passarSemana(e, correu) {
   return null;
 }
 
-// Sem apostas livres, a forja do pai é a saída de quem ficou sem cavalo, sem inscrição ou com o cavalo ferido.
+// Sem apostas livres, a ferraria do Nono é a saída de quem ficou sem cavalo, sem inscrição ou com o cavalo ferido.
 export const SOLDO = 15;
 export function precisaForja(e) { if (!e.teve) return false; const sao = e.cavalos.some(c => c.saude >= MIN_SAUDE); return sao ? e.dinheiro < CORRIDAS[0].taxa : e.cavalos.length ? true : e.dinheiro < e.mercado[0].preco; }
 export function trabalhar(e) { if (!precisaForja(e)) return false; e.dinheiro += SOLDO; passarSemana(e, null); return true; }
@@ -77,13 +77,13 @@ export function comprarAcessorio(e, id) { const a = acessorio(id); if (e.bau.inc
 export function equipar(e, c, id) { const a = acessorio(id); if (c.acess[a.slot] === id) { delete c.acess[a.slot]; return; } for (const o of e.cavalos) if (o.acess[a.slot] === id) delete o.acess[a.slot]; c.acess[a.slot] = id; }
 export function visual(c, idContrada) {
   const cores = contrada(idContrada).cores, m = c.acess?.manta && acessorio(c.acess.manta).cor, p = c.acess?.penacho && acessorio(c.acess.penacho).cor, z = c.acess?.fantino;
-  return { pelagem: c.pelagem, estrela: c.estrela ? 1 : 0, meias: c.meias, cores: cores.slice(0, 2), manta: m === 'contrada' ? cores[0] : m, debrum: m === 'contrada' ? cores[1] : undefined, penacho: p, zucchino: z === 'j2' ? '#b9c0c9' : z === 'j1' ? '#6b4226' : undefined, canela: c.acess?.canela ? 1 : 0 };
+  return { pelagem: c.pelagem, estrela: c.estrela ? 1 : 0, meias: c.meias, cores, manta: m === 'contrada' ? cores[0] : m, debrum: m === 'contrada' ? cores[1] : undefined, penacho: p, zucchino: z === 'j2' ? '#b9c0c9' : z === 'j1' ? '#6b4226' : undefined, canela: c.acess?.canela ? 1 : 0 };
 }
 
 // ---------- corridas ----------
 export function liberada(e, c) { return e.fama >= c.fama && (!c.depois || !!e.venceu[c.depois]); }
 const rivalDe = id => contrada(id).rival;
-function adversario(id, nivel, r = R) { const st = {}; K.forEach(k => st[k] = clamp(nivel + (r() - .5) * 14, 4, 112)); return { contrada: id, nome: pick(r, NOMES), fantino: pick(r, FANTINI), pelagem: pick(r, PEL), estrela: r() < .4, meias: Math.floor(r() * 4), acess: {}, stats: st, saude: 100 }; }
+function adversario(id, nivel, r = R) { const st = {}; K.forEach(k => st[k] = clamp(nivel + (r() - .5) * 14, 4, 112)); return { contrada: id, nome: pick(r, NOMES), fantino: pick(r, FANTINI), pelagem: pick(r, PEL_PALIO), estrela: r() < .4, meias: Math.floor(r() * 4), acess: {}, stats: st, saude: 100 }; }
 export function escalar(e, corrida) {
   const outros = shuffle(R, CONTRADAS.map(c => c.id).filter(i => i !== e.contrada)).slice(0, corrida.n - 1), c = ativo(e);
   const nomes = shuffle(R, NOMES.filter(n => n !== c.nome));

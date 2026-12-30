@@ -1,14 +1,14 @@
 <body style="margin:0;background:#987"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script><script type="module">
 // Pré-renderiza cavalo e fantino em folhas de sprite: R = luz, G = material (x12), A = máscara.
 import * as T from 'three'; import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'; import { mergeVertices } from '/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
-export const ID = { pelo: 1, peloE: 2, peloC: 3, casco: 4, crina: 5, focinho: 6, branco: 7, preto: 8, jaq1: 9, jaq2: 10, calca: 11, pele: 12, elmo: 13, bota: 14, manta: 15, brida: 16, penacho: 17, meia: 18, estrela: 19, mantab: 20 };
+export const ID = { pelo: 1, peloE: 2, peloC: 3, casco: 4, crina: 5, focinho: 6, branco: 7, preto: 8, jaq1: 9, jaq2: 10, calca: 11, pele: 12, elmo: 13, bota: 14, manta: 15, brida: 16, penacho: 17, meia: 18, estrela: 19, mantab: 20, faixa: 21, penaB: 16, lenco: 10 };
 const Rr = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); Rr.outputColorSpace = T.LinearSRGBColorSpace; Rr.toneMapping = T.NoToneMapping;
 const S = new T.Scene(), g = await new GLTFLoader().loadAsync('/Horse.gltf'), root = g.scene; S.add(root); root.updateMatrixWorld(true);
 const hemi = new T.HemisphereLight('#fff', '#555', 1.5), key = new T.DirectionalLight('#fff', 2.3), rim = new T.DirectionalLight('#fff', .8); S.add(hemi, key, key.target, rim, rim.target);
 const mapa = { Main: 1, Main_Dark: 2, Main_Light: 3, Hooves: 4, Hair: 5, Muzzle: 6, Eye_White: 7, Eye_Black: 8 }, pares = [];
 const HM = 4.81273;
 const idCavalo = () => { const m = new T.MeshBasicMaterial({ vertexColors: true }); m.onBeforeCompile = q => { q.vertexShader = 'attribute vec3 repouso; varying vec3 vR;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = repouso;'); q.fragmentShader = 'varying vec3 vR;\n' + q.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
- float id = floor(vColor.g * 255. / 12. + .5); vec3 n = vR / ${HM}; if (id < 3.5) { if (n.y > .55 && n.y < .82 && n.z > -.37 && n.z < .12) id = (n.y < .575 || n.z < -.345 || n.z > .095) ? 20. : 15.; else if (n.y < .19) id = 18.; else if (n.y > .8 && n.z > .52 && abs(n.x) < .022) id = 19.; } diffuseColor.rgb = vec3(0., id * 12. / 255., 0.);`); }; return m; };
+ float id = floor(vColor.g * 255. / 12. + .5); vec3 n = vR / ${HM}; if (id < 3.5) { if (n.y > .55 && n.y < .82 && n.z > -.37 && n.z < .12) id = (n.y < .575 || n.z < -.345 || n.z > .095) ? 20. : 15.; else if (n.y < .19) id = 18.; else if (n.y > .8 && n.z > .52 && abs(n.x) < .022) id = 19.; if (n.z > .6 && n.z < .622 || (n.y > .74 && n.z > .455 && n.z < .475) || (n.z > .47 && n.z < .61 && abs(n.y - (.97 - n.z * .34)) < .011 && abs(n.x) > .03)) id = 16.; } diffuseColor.rgb = vec3(0., id * 12. / 255., 0.);`); }; return m; };
 const luz = () => new T.MeshLambertMaterial({ color: '#fff' }), idm = () => new T.MeshBasicMaterial({ vertexColors: true });
 const meshes = []; root.traverse(o => o.isSkinnedMesh && meshes.push(o));
 const box = new T.Box3().setFromObject(root), H = box.max.y;
@@ -31,19 +31,48 @@ function peca(geo, id, pai = F) { const n = geo.attributes.position.count, c = n
 const V = (x, y, z) => new T.Vector3(x * u, y * u, z * u);
 function osso2(a, b, ra, rb, id, pai = F) { const d = b.clone().sub(a), m = peca(new T.CylinderGeometry(rb * u, ra * u, d.length(), 14), id, pai); m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); for (const [q, r] of [[a, ra], [b, rb]]) { const s = peca(new T.SphereGeometry(r * u, 14, 10), id, pai); s.position.copy(q); } return m; }
 const esf = (p, r, id, sx = 1, sy = 1, sz = 1, pai = F) => { const s = peca(new T.SphereGeometry(r * u, 18, 14), id, pai); s.position.copy(p); s.scale.set(sx, sy, sz); return s; };
-// quadril em (0,0,0), apoiado no lombo
-osso2(V(0, 4, -3), V(0, 22, 7), 7.2, 8, ID.jaq1); osso2(V(0, 22, 7), V(0, 29, 11), 8, 6.4, ID.jaq1);
-esf(V(4.6, 14, 2), 6.4, ID.jaq2, .8, 1.7, 1); esf(V(0, 3, -3), 8, ID.calca, 1.05, .8, 1);
-for (const s of [1, -1]) { osso2(V(s * 6, 2, -1), V(s * 14.5, -8, 13), 5.6, 4.5, ID.calca); osso2(V(s * 14.5, -8, 13), V(s * 14, -26, 1), 4.2, 3, ID.bota); osso2(V(s * 14, -27, 0), V(s * 15, -29, 8), 2.8, 2.2, ID.bota); }
+// quadril em (0,0,0), apoiado no lombo. Corpo em malha contínua: anéis elípticos ao longo do tronco e dos membros.
+function malha(aneis, idf, pai = F, n = 18) { // aneis: {c, x, y (eixos), rx, ry}
+  const P = [], C = []; const pt = (a, k) => a.c.clone().addScaledVector(a.x, Math.cos(k / n * 6.28319) * a.rx * u).addScaledVector(a.y, Math.sin(k / n * 6.28319) * a.ry * u);
+  const tri = (a, b, c, t, k) => { const id = idf(t, k) * 12 / 255; for (const q of [a, b, c]) { P.push(q.x, q.y, q.z); C.push(0, id, 0); } };
+  for (let i = 0; i < aneis.length - 1; i++) for (let k = 0; k < n; k++) { const a = pt(aneis[i], k), b = pt(aneis[i], k + 1), c = pt(aneis[i + 1], k + 1), d = pt(aneis[i + 1], k), t = (i + .5) / (aneis.length - 1), w = (k + .5) / n; tri(a, b, c, t, w); tri(a, c, d, t, w); }
+  for (const [a, s] of [[aneis[0], 1], [aneis.at(-1), 0]]) for (let k = 0; k < n; k++) { const p = pt(a, k), q = pt(a, k + 1); s ? tri(a.c, q, p, 0, (k + .5) / n) : tri(a.c, p, q, 1, (k + .5) / n); }
+  let geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const liso = mergeVertices(geo.clone(), 1e-4); liso.computeVertexNormals(); const nn = liso.toNonIndexed().attributes.normal; geo.setAttribute('normal', nn); geo.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+  const L = luz(), I = idm(); L.side = I.side = T.DoubleSide; const m = new T.Mesh(geo, L); pai.add(m); pares.push([m, L, I]); return m;
+}
+function membro(pts, idf, pai, n = 14, m = 16) { // pts: [x, y, z, raio]; a curva passa pelas juntas
+  const cv = new T.CatmullRomCurve3(pts.map(p => V(p[0], p[1], p[2])), false, 'centripetal'), A = []; for (let i = 0; i <= m; i++) { const t = i / m, q = t * (pts.length - 1), k = Math.min(pts.length - 2, Math.floor(q)), f = q - k, r = pts[k][3] * (1 - f) + pts[k + 1][3] * f, d = cv.getTangent(t), x = new T.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), y = d.clone().cross(x); A.push({ c: cv.getPoint(t), x, y, rx: r, ry: r }); } return malha(A, idf, pai, n);
+}
+const ex = new T.Vector3(1, 0, 0), incl = a => new T.Vector3(0, -Math.sin(a), Math.cos(a)), anel = (y, z, rx, rz, a = 0) => ({ c: V(0, y, z), x: ex, y: incl(a), rx, ry: rz });
+// w = ângulo: 0 lado +x, .25 frente, .5 lado -x, .75 costas
+const lado = w => Math.abs(Math.cos(w * 6.28319));
+malha([anel(-2.5, -3, 6.5, 6), anel(1, -3.4, 8, 7.2), anel(5, -3, 8, 6.8), anel(9.5, -1.4, 6.9, 5.4)], (t, w) => lado(w) > .82 ? ID.faixa : ID.calca); // quadril
+malha([anel(9, -1.6, 7, 5.6, .2), anel(13, .4, 6.8, 5.2, .25), anel(18, 3, 8, 5.7, .3), anel(23.5, 6, 9.6, 6.2, .3), anel(27.5, 8, 9.9, 5.8, .3), anel(31, 10, 7.6, 4.8, .3), anel(33.4, 11.4, 4.2, 3.9, .3)], (t, w) => lado(w) > .72 ? ID.jaq2 : ID.jaq1); // gibão com lados na segunda cor
+malha([anel(10.6, -.9, 7.4, 6, .2), anel(8, -2.2, 8.2, 6.9, .2), anel(4.2, -4, 9.6, 8.6, .2)], (t, w) => Math.floor(w * 8 + .5) % 2 ? ID.jaq1 : ID.jaq2); // abas do gibão
+malha([anel(9.6, -1.5, 7.7, 6.2, .2), anel(11.6, -.5, 7.6, 6, .2)], () => ID.preto); // cinto
+malha([anel(32, 10.6, 5.2, 4.8, .3), anel(34.2, 11.8, 4.6, 4.3, .3)], () => ID.branco); // gola
+for (const s of [1, -1]) {
+  membro([[s * 4.6, 2.5, -1.5, 6], [s * 10, -1.5, 6.5, 5.2], [s * 14.2, -8.5, 13.6, 3.7], [s * 14.9, -13, 11.6, 3.3]], (t, w) => lado(w) > .8 ? ID.faixa : ID.calca); // coxa e joelho
+  membro([[s * 14.7, -11.6, 12.4, 3.9], [s * 15, -17.5, 8.6, 3.7], [s * 14.6, -24, 4.6, 2.8], [s * 14.4, -29.5, 1.6, 2.1]], (t) => t < .12 ? ID.penaB : ID.bota); // bota de cano alto
+  const pe = esf(V(s * 15, -30.6, 4.4), 2.3, ID.bota, .95, .75, 2.1); pe.rotation.x = .25;
+}
 const bE = new T.Group(), bN = new T.Group(), bU = new T.Group(), bD = new T.Group(); F.add(bE, bN, bU, bD);
-const braco = (gr, s, c, m, id) => { osso2(V(s * 8, 27, 10), V(...c), 4, 3.3, id, gr); osso2(V(...c), V(...m), 3.2, 2.5, id, gr); esf(V(...m), 2.9, ID.pele, 1, 1, 1, gr); };
-braco(bE, 1, [11, 16, 17], [4, 12, 29], ID.jaq2); braco(bN, -1, [-11, 16, 17], [-4, 12, 29], ID.jaq1);
-braco(bU, -1, [-17, 33, 6], [-20, 46, 3], ID.jaq1); osso2(V(-20, 46, 3), V(-15, 60, -20), 1.3, .8, ID.preto, bU);
-braco(bD, -1, [-17, 20, 2], [-18, 12, -11], ID.jaq1); osso2(V(-18, 12, -11), V(-13, 2, -34), 1.3, .8, ID.preto, bD);
-esf(V(0, 38, 17), 6.2, ID.pele, .92, 1.1, 1); osso2(V(0, 30, 12), V(0, 35, 15), 3.4, 3.2, ID.pele); esf(V(0, 41, 16), 7.2, ID.elmo, .98, .82, 1.08); esf(V(0, 40.4, 20.5), 5.4, ID.jaq2, .9, .3, 1);
+const braco = (gr, s, c, m) => { const o = [s * 8.6, 28.2, 8.8]; membro([[...o, 3.9], [(o[0] + c[0]) / 2 + s * .6, (o[1] + c[1]) / 2, (o[2] + c[2]) / 2, 4.1], [...c, 3], [(c[0] + m[0]) / 2, (c[1] + m[1]) / 2, (c[2] + m[2]) / 2, 2.7], [...m, 2]], (t, w) => t > .9 ? ID.branco : Math.floor(w * 6) % 2 ? ID.jaq2 : ID.jaq1, gr, 12); const mv = V(...m).sub(V(...c)).normalize().multiplyScalar(2 * u); esf(V(...m).add(mv), 2.4, ID.pele, 1, 1, 1.15, gr); };
+braco(bE, 1, [13, 17, 14], [4.4, 13, 28]); braco(bN, -1, [-13, 17, 14], [-4.4, 13, 28]);
+braco(bU, -1, [-17.5, 34, 5], [-20, 46, 3]); osso2(V(-20.4, 47, 2.6), V(-15, 62, -20), 1.3, .8, ID.preto, bU);
+braco(bD, -1, [-17.5, 20, 3], [-18, 12, -10]); osso2(V(-18, 11, -11), V(-13, 1, -34), 1.3, .8, ID.preto, bD);
+membro([[0, 31, 10.6, 3.2], [0, 36, 14, 3]], () => ID.pele, F, 12, 4); esf(V(0, 38.6, 16.6), 5.6, ID.pele, .9, 1.12, 1); esf(V(0, 37.6, 22), 1.2, ID.pele, .8, 1, 1.2); for (const s of [1, -1]) { esf(V(s * 2.1, 39.4, 21.4), .8, ID.preto); esf(V(s * 5, 38, 16.4), 1.3, ID.pele, .5, 1.2, 1); }
+// zucchino: casco com gomos na cor da contrada e aba curta
+{ const c = V(0, 41.2, 15.8), A = []; for (let i = 0; i <= 7; i++) { const a = i / 7 * 1.5; A.push({ c: c.clone().add(new T.Vector3(0, Math.sin(a) * 6.6 * u, -Math.sin(a) * .8 * u)), x: ex, y: new T.Vector3(0, 0, 1), rx: Math.cos(a) * 6.4 + .15, ry: Math.cos(a) * 6.9 + .15 }); } malha(A, (t, w) => Math.floor(w * 8 + .5) % 4 === 0 ? ID.jaq2 : ID.elmo, F, 24); }
+{ const m = esf(V(0, 41, 21.6), 4.6, ID.elmo, 1, .16, .95); m.rotation.x = .2; }
+// lenço da contrada nas costas
+malha([anel(32.6, 9.4, 5.6, 4.2, .3), anel(29.5, 7, 6.2, 5.2, .3), anel(24, 4.2, 1.2, 5.4, .3)].map(a => ({ ...a, c: a.c.clone().add(V(0, 0, -1)) })), (t, w) => t > .4 && lado(w) > .55 ? ID.jaq2 : ID.lenco);
+// rédeas da mão até a boca, refeitas a cada quadro
+const REDEA = [1, -1].map(s => [s, peca(new T.CylinderGeometry(.55 * u, .55 * u, 1, 6), ID.brida, S)]);
 // brida, rédeas e penacho presos à cabeça
 const cab = osso('Head'), pes = osso('Neck2'), HB = new T.Group(); S.add(HB);
 const pen = [], P = []; for (let i = 0; i < 7; i++) { const s = peca(new T.SphereGeometry((2.6 + Math.sin(i / 6 * Math.PI) * 1.8) * u, 10, 8), ID.penacho, S); P.push(s); }
+root.updateMatrixWorld(true); const boca0 = new T.Vector3(0, .74 * H, .61 * H).applyMatrix4(cab.matrixWorld.clone().invert());
 const mix = new T.AnimationMixer(root); const clip = n => g.animations.find(a => a.name === n);
 const quad = new T.Quaternion(), bp = new T.Vector3(), t1 = osso('Torso2'), t2 = osso('Torso');
 let baseY = null;
@@ -58,8 +87,9 @@ function pose(nome, f, o = {}) {
   // ponto do lombo pela pele
   const m = meshes[0]; let hi = -1e9; const v = new T.Vector3(), al = new T.Vector3();
   for (const mm of meshes) { const pp = mm.geometry.attributes.position; for (let i = 0; i < pp.count; i += 3) { v.fromBufferAttribute(pp, i); mm.applyBoneTransform(i, v); v.applyMatrix4(mm.matrixWorld); if (Math.abs(v.x) < .06 * H && v.z > -.17 * H && v.z < .06 * H && v.y > hi) hi = v.y; } }
-  F.visible = !!o.fantino; F.position.set(0, hi + 2.2 * u, -.06 * H); root.rotation.set(-emp * Math.PI / 180, 0, gal * .035 * w(.15)); root.position.y = gal * .032 * H * w(.4) + (o.sobe || 0) * H; root.updateMatrixWorld(true); F.position.applyMatrix4(new T.Matrix4().compose(root.position, root.quaternion, new T.Vector3(1, 1, 1))); F.position.y += gal * 1.8 * u * w(.15); F.rotation.set((o.incl ?? .42) - emp * .011 + gal * .09 * w(.05), 0, 0); for (const b of [bE, bN]) b.position.set(0, gal * 1.2 * u * w(.3), gal * 2.6 * u * w(.05));
+  F.visible = !!o.fantino; F.position.set(0, hi + .8 * u, -.06 * H); root.rotation.set(-emp * Math.PI / 180, 0, gal * .035 * w(.15)); root.position.y = gal * .032 * H * w(.4) + (o.sobe || 0) * H; root.updateMatrixWorld(true); F.position.applyMatrix4(new T.Matrix4().compose(root.position, root.quaternion, new T.Vector3(1, 1, 1))); F.position.y += gal * 1.8 * u * w(.15); F.rotation.set((o.incl ?? .42) - emp * .011 + gal * .09 * w(.05), 0, 0); for (const b of [bE, bN]) b.position.set(0, gal * 1.2 * u * w(.3), gal * 2.6 * u * w(.05));
   bN.visible = !o.braco; bU.visible = o.braco === 1; bD.visible = o.braco === 2;
+  { cab.updateMatrixWorld(true); const boca = boca0.clone().applyMatrix4(cab.matrixWorld); F.updateMatrixWorld(true); for (const [s, r] of REDEA) { r.visible = !!o.fantino; const a = V(s * 4.4, 13, 29).applyMatrix4((s > 0 || o.braco ? bE : bN).matrixWorld), b = boca.clone(); b.x += s * 3.2 * u; const d = b.clone().sub(a); r.position.copy(a).addScaledVector(d, .5); r.scale.set(1, d.length(), 1); r.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); } }
   const h0 = new T.Vector3(), h1 = new T.Vector3(); (osso('Ear1.L') || cab).getWorldPosition(h0); (osso('Ear1.R') || cab).getWorldPosition(h1); h0.add(h1).multiplyScalar(.5);
   P.forEach((s, i) => { s.visible = !o.semPenacho; s.position.set(0, h0.y + (1 + i * 2.7) * u, h0.z - (i * i * .42 - 1) * u); });
 }

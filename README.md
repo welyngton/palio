@@ -6,7 +6,7 @@ Jogo de corrida no Palio de Siena, ambientado em 1687, com cara de Super Nintend
 
 ## O jogo
 
-Só há um modo: a história. Você é o filho do ferreiro que faz as ferraduras do Palio e sonha em correr. No seu aniversário, Nona Pina lhe dá dez scudi. Você aposta, ganha setenta e compra o primeiro cavalo. Depois vêm treino, acessórios, cavalos melhores e o Palio de 2 de julho. Entre uma corrida e outra dá para apostar uma vez.
+Só há um modo: a história. Você mora com os avós, Nono Dorvalino e Nona Pina, na Ferraria Dal Pra, de onde saem as ferraduras do Palio. No seu aniversário, a Nona lhe dá dez scudi. Você resolve apostar, ganha setenta e compra o primeiro cavalo. Depois vêm treino, acessórios, cavalos melhores e o Palio de 2 de julho. Entre uma corrida e outra dá para apostar uma vez.
 
 - Cavalos que se encostam se desequilibram e, se não separarem, caem e se machucam.
 - O chicote dá velocidade e aumenta o risco de ferimento.
